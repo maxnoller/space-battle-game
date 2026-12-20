@@ -45,6 +45,66 @@ first build includes each one.
 
 Both factions have the same roles, with different stats and models.
 
+## 2a. Ship design language
+
+The ship models are built in Blender from committed scripts (`art/blender/`, see
+section 6). Every role has its own silhouette in each faction, so a fleet reads at RTS
+zoom: **fighter** = small dart, **bomber** = wider, heavier twin-pod craft,
+**corvette** = slim fast escort, **frigate** = mid-size hull with two battery
+sponsons, **cruiser** = long hull with a visible launch bay and broadside turrets,
+**battleship** = the largest hull, four heavy turrets, a spinal ion cannon and a tall
+command tower, **station** = radial, symmetric about its vertical axis.
+
+### Solar Covenant: "the Line"
+- **Silhouette:** long, parallel-sided keel hulls. A blunt prow under a heavy brow with
+  an undercut, raked lower bow (never a pointed wedge). A stepped citadel rises along
+  the spine to one aft command tower. Always bilaterally symmetric.
+- **Shape language:** rectangles and chamfered octagons, 45° chamfers, stacked armour
+  belts, horizontal bands. Even fighters have flat chisel noses.
+- **Materials:** ceramic grey-white armour (`hull`), steel-blue secondary plates
+  (`accent`), gunmetal machinery (`dark`), bright blue belt-line stripes (`team`),
+  cyan engines and shield emitters (`glow`), warm white windows in tidy rows (`window`).
+- **Details:** a protruding armour belt along each flank carrying the team stripe,
+  inset panel seams, round turret barbettes with faceted gunhouses, vertical-launch
+  missile blocks, polished shield domes with glowing collars and vanes, square engine
+  banks with round bells, masts and radiator wings.
+
+### Khar Ascendancy: "the Brood"
+- **Silhouette:** forked mandible prows that hook inward, faceted diamond-section
+  spines with the mass aft, crescent blade wings swept back. Deliberately
+  **asymmetric**: one wing is always longer, the bridge is offset to port and a blade
+  fin rises to starboard.
+- **Shape language:** triangles, hooks, curved blades, overlapping scale plates, ribs.
+- **Materials:** weathered bronze hull with rust streaking (`hull`, more metallic and
+  rougher than the Covenant's), oxblood armour scales (`accent`), blackened iron ribs
+  and machinery (`dark`), crimson markings (`team`), orange-red engines and a glowing
+  maw (`glow`), sparse amber slit windows (`window`).
+- **Details:** exposed ribs over the flanks, leading-edge scale bands on the wings,
+  claw-footed wedge turrets with forked muzzles, raked missile pods, a caged glowing
+  shield core, hooded raptor-skull bridges, clustered flared engine nozzles.
+
+### Rules shared by both factions
+- Models match each unit's `length` and `radius` from `src/sim/defs.ts`, and every
+  hardpoint's visual sits exactly on its `offset` (turret, missile block, shield
+  generator, engine block or hangar bay).
+- One shared, tiling detail texture set per faction (panel seams, hatches, vents and
+  rivets as a normal map, plus albedo and roughness variation). Nothing is painted per
+  ship, so the whole fleet costs about 1 MB of textures.
+- Emissives are kept for things that should bloom: engines, shield emitters, hangar
+  light, running lights and windows.
+
+### The fourteen hulls
+
+| Role | Solar Covenant | Khar Ascendancy |
+|---|---|---|
+| Interceptor | **Lance**: chisel-nosed dart, cranked delta wings with slight anhedral, wingtip gun pods, canted twin fins | **Razorwing**: beaked dart between two forward-hooking sickle blades (starboard longer), hooded cockpit offset to port |
+| Bomber | **Hammer**: armoured cockpit hull behind a transverse "hammerhead" gun brow, two low ordnance pods on an anhedral wing, ventral torpedo | **Talon**: heavy faceted body whose two unequal mandible pods cradle a glowing plasma charge, short swept blades aft |
+| Corvette | **Sentinel**: slim belted hull, laser sponsons forward, two flak turrets on a low citadel, outboard engine nacelles on swept pylons | **Viper**: needle spine with a short forked beak, laser shoulders, one big starboard scythe and a small port blade |
+| Frigate | **Bastion**: belted naval hull with an undercut prow, two battery sponsons, missile block and shield dome on a stepped citadel, aft tower | **Scourge**: diamond spine with forked mandibles and a lit maw, battery shoulders, unequal crescent wings, hooded bridge to port |
+| Cruiser | **Aegis**: long belted hull, broadside sponsons, forward turret, a dorsal launch bay on a long citadel, tall aft tower, radiator wings | **Dread**: broad faceted spine between long mandibles, battery shoulders, maw-like launch slot, starboard blade fin, crescent wings |
+| Battleship | **Sovereign**: three stepped sponsons a side, spinal ion cannon on the forward deck, launch bay and fire-control tower on the citadel, two-tier command tower, twin square engine banks | **Leviathan**: hooked mandibles carrying the forward batteries, a lance cannon through the maw, shoulder batteries, wing-root flak, tall port tower, vast starboard scythe, two engine clusters |
+| Station | **Citadel**: octagonal hub with a shield crown and ventral spine, eight spokes to a broad armoured octagonal ring carrying the batteries, flak and launch bays | **Spire**: hexagonal spire with a caged shield core, four scythe arms swept like a pinwheel to the batteries, four hooked pod arms for flak and launch maws |
+
 ## 3. Unit roster
 
 | Role | Covenant | Khar | Strong vs | Weak vs | Tier |
@@ -175,9 +235,14 @@ VideoGamer review, and LucasForums archive threads.
 ## 6. Technical approach
 - **Stack**: TypeScript, Vite and Three.js (WebGL) with an UnrealBloom post pass.
   Runs in any modern browser, with no assets to download.
-- **All visuals are procedural**: ships are extruded 2D silhouettes plus
-  greebles, and the starfield, planet, asteroids and nebula are generated at
-  load time.
+- **Ships are built in Blender from scripts** (`art/blender/`, `npm run models`):
+  14 Draco-compressed GLBs (about 1.4 MiB) plus one shared tiling texture set per
+  faction (about 0.9 MiB), loaded at startup with progress in the main menu. Every
+  model falls back to the old procedural ship (extruded silhouette plus greebles)
+  if its GLB fails or is late; `?procedural` forces the fallback for comparison.
+  Fighters and bombers are drawn instanced, one draw call per material per type.
+- **The rest is procedural**: the starfield, planet, asteroids and nebula are
+  generated at load time.
 - **Simulation is separate from rendering** (`src/sim`). The sim runs on the
   XZ plane, emits events (fire, hit, explosion, message), and is unit-tested
   headless with Vitest.

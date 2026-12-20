@@ -290,3 +290,20 @@
 .m-caption.show { opacity: 1; transform: none; }
 .m-cap-tag { padding: 5px 8px; background: var(--c); color: #041420; }
 .m-cap-text { padding: 5px 12px; color: var(--ink); background: rgba(3, 13, 22, 0.7); outline: 1px solid var(--c-faint); outline-offset: -1px; }
+
+/* ---------- ship model loading readout ---------- */
+.m-load {
+  position: absolute;
+  left: 6vw;
+  bottom: 4.5vh;
+  width: 340px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--mute);
+  transition: opacity 1.2s ease 2.5s;
+}
+.m-load b { display: block; height: 2px; margin-top: 7px; background: var(--c-faint); }
+.m-load i { display: block; height: 100%; width: 0; background: var(--c); box-shadow: 0 0 8px var(--c); transition: width 0.25s; }
+.m-load.done { opacity: 0.45; }

@@ -1,0 +1,72 @@
+{
+ "covenant_battleship": {
+  "triangles": 18954,
+  "budget": 35000,
+  "bytes": 207276
+ },
+ "covenant_bomber": {
+  "triangles": 1496,
+  "budget": 1500,
+  "bytes": 22452
+ },
+ "covenant_corvette": {
+  "triangles": 4958,
+  "budget": 5000,
+  "bytes": 54276
+ },
+ "covenant_cruiser": {
+  "triangles": 14302,
+  "budget": 25000,
+  "bytes": 153220
+ },
+ "covenant_frigate": {
+  "triangles": 11558,
+  "budget": 12000,
+  "bytes": 128820
+ },
+ "covenant_interceptor": {
+  "triangles": 1054,
+  "budget": 1500,
+  "bytes": 18364
+ },
+ "covenant_station": {
+  "triangles": 12598,
+  "budget": 45000,
+  "bytes": 155744
+ },
+ "khar_battleship": {
+  "triangles": 14220,
+  "budget": 35000,
+  "bytes": 201216
+ },
+ "khar_bomber": {
+  "triangles": 1470,
+  "budget": 1500,
+  "bytes": 22564
+ },
+ "khar_corvette": {
+  "triangles": 4180,
+  "budget": 5000,
+  "bytes": 51284
+ },
+ "khar_cruiser": {
+  "triangles": 12124,
+  "budget": 25000,
+  "bytes": 164588
+ },
+ "khar_frigate": {
+  "triangles": 8982,
+  "budget": 12000,
+  "bytes": 127920
+ },
+ "khar_interceptor": {
+  "triangles": 1062,
+  "budget": 1500,
+  "bytes": 18612
+ },
+ "khar_station": {
+  "triangles": 8634,
+  "budget": 45000,
+  "bytes": 129636
+ }
+}

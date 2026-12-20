@@ -2,8 +2,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FactionId, HardpointDef, Role, UnitDef } from '../sim/defs';
 import { PALETTES, makeGlowTexture, makeHullTextures } from './palette';
+import { shipTemplate, shipTextures } from './shipAssets';
 
 type MatKey = 'hull' | 'dark' | 'accent' | 'glow';
+/** Material names used by the Blender-built GLBs (art/blender/shipkit.py MATS). */
+type GlbMatKey = 'hull' | 'accent' | 'dark' | 'team' | 'glow' | 'window';
+const GLB_MATS: GlbMatKey[] = ['hull', 'accent', 'dark', 'team', 'glow', 'window'];
+const HP_NODE = /^hp_(\d+)_(weapon|shield|engine|hangar)$/;
+const ENGINE_NODE = /^engine_(\d+)$/;
 type Pt = [number, number];
 
 interface Part {
@@ -23,7 +29,7 @@ interface Blueprint {
 export interface ModelInstance {
   group: THREE.Group;
   /** One object per hardpoint (index-aligned with UnitDef.hardpoints), null if no visual. */
-  hardpoints: (THREE.Group | null)[];
+  hardpoints: (THREE.Object3D | null)[];
   engines: THREE.Sprite[];
   engineBase: number[];
   halfWidth: number;
@@ -410,6 +416,76 @@ function hardpointParts(hp: HardpointDef, scale: number): Part[] {
   return parts;
 }
 
+// ---------- instanced small craft ----------
+
+/** Every fighter or bomber of one GLB type, drawn as one InstancedMesh per template mesh (so a
+ * whole wing costs one draw call per material). Each craft keeps a mesh-less clone of the GLB
+ * hierarchy (its transform and engine sprites); update() copies those transforms in. */
+class CraftBatch {
+  private parts: { mesh: THREE.InstancedMesh; local: THREE.Matrix4; geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+  private capacity = 0;
+  readonly members = new Set<THREE.Object3D>();
+
+  constructor(
+    private scene: THREE.Object3D,
+    template: THREE.Object3D,
+  ) {
+    template.updateMatrixWorld(true);
+    const inv = template.matrixWorld.clone().invert();
+    template.traverse((o) => {
+      if (o instanceof THREE.Mesh)
+        this.parts.push({ mesh: null!, local: inv.clone().multiply(o.matrixWorld), geo: o.geometry, mat: o.material as THREE.Material });
+    });
+    this.grow(64);
+  }
+
+  private grow(n: number) {
+    this.capacity = n;
+    for (const p of this.parts) {
+      if (p.mesh) {
+        this.scene.remove(p.mesh);
+        p.mesh.dispose();
+      }
+      p.mesh = new THREE.InstancedMesh(p.geo, p.mat, n);
+      p.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      p.mesh.frustumCulled = false;
+      p.mesh.count = 0;
+      this.scene.add(p.mesh);
+    }
+  }
+
+  private static live(o: THREE.Object3D, scene: THREE.Object3D): 'gone' | 'hidden' | 'shown' {
+    let shown = true;
+    for (let c: THREE.Object3D | null = o; c; c = c.parent) {
+      if (c === scene) return shown ? 'shown' : 'hidden';
+      if (!c.visible) shown = false;
+    }
+    return 'gone';
+  }
+
+  update() {
+    if (this.members.size > this.capacity) this.grow(Math.max(this.capacity * 2, this.members.size));
+    let n = 0;
+    for (const r of this.members) {
+      const state = CraftBatch.live(r, this.scene);
+      if (state === 'gone') {
+        this.members.delete(r);
+        continue;
+      }
+      if (state === 'hidden') continue;
+      r.updateWorldMatrix(true, false);
+      for (const p of this.parts) p.mesh.setMatrixAt(n, _m4.multiplyMatrices(r.matrixWorld, p.local));
+      n++;
+    }
+    for (const p of this.parts) {
+      p.mesh.count = n;
+      p.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+
+const _m4 = new THREE.Matrix4();
+
 // ---------- factory ----------
 
 interface CachedModel {
@@ -420,8 +496,15 @@ interface CachedModel {
 
 export class ModelFactory {
   private mats: Record<FactionId, Record<MatKey | 'charred', THREE.Material>>;
+  private glbMats: Record<FactionId, Record<GlbMatKey | 'charred', THREE.Material>>;
   private cache = new Map<string, CachedModel>();
+  private glbCache = new Map<string, { root: THREE.Object3D; halfWidth: number; halfHeight: number }>();
+  /** Instances built from a GLB (char() treats them differently). */
+  private glbInstances = new WeakSet<ModelInstance>();
   private glowTex = makeGlowTexture();
+  /** Scene the instanced small-craft batches draw into (see attach()). */
+  private scene: THREE.Object3D | null = null;
+  private batches = new Map<string, CraftBatch>();
   private engineMats: Record<FactionId, THREE.SpriteMaterial>;
 
   constructor() {
@@ -443,12 +526,71 @@ export class ModelFactory {
       };
     };
     this.mats = { covenant: make('covenant', 1234), khar: make('khar', 987) };
+    this.glbMats = { covenant: this.makeGlbMaterials('covenant'), khar: this.makeGlbMaterials('khar') };
     const sprite = (f: FactionId) =>
       new THREE.SpriteMaterial({
         map: this.glowTex, color: new THREE.Color(PALETTES[f].glow).multiplyScalar(1.6), blending: THREE.AdditiveBlending,
         depthWrite: false, transparent: true, toneMapped: false,
       });
     this.engineMats = { covenant: sprite('covenant'), khar: sprite('khar') };
+  }
+
+  /** PBR materials for the GLB hulls, using the shared tiling detail textures when loaded. */
+  private makeGlbMaterials(f: FactionId): Record<GlbMatKey | 'charred', THREE.Material> {
+    const p = PALETTES[f];
+    const tex = shipTextures(f);
+    const cov = f === 'covenant';
+    const std = (name: GlbMatKey, color: number, metal: number, rough: number) => {
+      const m = new THREE.MeshStandardMaterial({ name, color, metalness: metal, roughness: rough });
+      if (tex) {
+        // ORM texture: R = cavity, G = roughness, B = metalness variation (both around 0.5)
+        m.map = tex.albedo;
+        m.normalMap = tex.normal;
+        m.aoMap = tex.orm;
+        m.aoMapIntensity = 0.8;
+        m.roughnessMap = tex.orm;
+        m.metalnessMap = tex.orm;
+        m.roughness = rough * 2;
+        m.metalness = metal * 2;
+      }
+      return m;
+    };
+    return {
+      hull: std('hull', p.hull, cov ? 0.35 : 0.6, cov ? 0.5 : 0.55),
+      accent: std('accent', p.accent, 0.45, 0.45),
+      dark: std('dark', p.dark, 0.75, 0.42),
+      team: std('team', p.team, 0.3, 0.4),
+      glow: new THREE.MeshBasicMaterial({ name: 'glow', color: new THREE.Color(p.glow).multiplyScalar(3), toneMapped: false }),
+      window: new THREE.MeshBasicMaterial({ name: 'window', color: new THREE.Color(p.window).multiplyScalar(1.8), toneMapped: false }),
+      charred: new THREE.MeshStandardMaterial({ name: 'charred', color: 0x16110e, emissive: 0x1c0600, roughness: 0.92, metalness: 0.15 }),
+    };
+  }
+
+  /** Reflection environment for the PBR hull materials. */
+  setEnvironment(env: THREE.Texture, intensity = 1) {
+    for (const f of ['covenant', 'khar'] as FactionId[]) {
+      for (const k of ['hull', 'accent', 'dark', 'team'] as const) {
+        const m = this.glbMats[f][k] as THREE.MeshStandardMaterial;
+        m.envMap = env;
+        m.envMapIntensity = intensity;
+        m.needsUpdate = true;
+      }
+    }
+  }
+
+  /** Draw GLB fighters and bombers instanced into this scene (call updateBatches() every frame). */
+  attach(scene: THREE.Object3D) {
+    this.scene = scene;
+  }
+
+  /** Copy every small craft's transform into its instanced batch. Call before rendering. */
+  updateBatches() {
+    for (const b of this.batches.values()) b.update();
+  }
+
+  /** Recolour the team markings (material 'team') of every GLB ship of a faction. */
+  setTeamColor(f: FactionId, color: THREE.ColorRepresentation) {
+    (this.glbMats[f].team as THREE.MeshStandardMaterial).color.set(color);
   }
 
   material(f: FactionId, k: MatKey | 'charred'): THREE.Material {
@@ -482,7 +624,81 @@ export class ModelFactory {
     return out;
   }
 
+  /** The loaded GLB for this unit with faction materials applied (prepared once). */
+  private glb(def: UnitDef) {
+    const key = def.faction + ':' + def.role;
+    const hit = this.glbCache.get(key);
+    if (hit) return hit;
+    const tpl = shipTemplate(def.faction, def.role);
+    if (!tpl) return null;
+    const mats = this.glbMats[def.faction];
+    const root = tpl.clone(true);
+    root.position.set(0, 0, 0);
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const name = (o.material as THREE.Material).name as GlbMatKey;
+      o.material = GLB_MATS.includes(name) ? mats[name] : mats.hull;
+    });
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const out = {
+      root,
+      halfWidth: Math.max(Math.abs(box.min.z), Math.abs(box.max.z)),
+      halfHeight: (box.max.y - box.min.y) / 2,
+    };
+    this.glbCache.set(key, out);
+    return out;
+  }
+
   create(def: UnitDef): ModelInstance {
+    const g = this.glb(def);
+    return g ? this.createFromGlb(def, g) : this.createProcedural(def);
+  }
+
+  private createFromGlb(def: UnitDef, src: { root: THREE.Object3D; halfWidth: number; halfHeight: number }): ModelInstance {
+    const group = new THREE.Group();
+    const root = src.root.clone(true);
+    group.add(root);
+    if (this.scene && (def.cls === 'fighter' || def.cls === 'bomber')) {
+      // small craft come in squadrons: their meshes are drawn by a shared instanced batch
+      const key = def.faction + ':' + def.role;
+      let batch = this.batches.get(key);
+      if (!batch) this.batches.set(key, (batch = new CraftBatch(this.scene, src.root)));
+      const meshes: THREE.Object3D[] = [];
+      root.traverse((o) => {
+        if (o instanceof THREE.Mesh) meshes.push(o);
+      });
+      for (const m of meshes) m.removeFromParent();
+      batch.members.add(root);
+    }
+    const hardpoints: (THREE.Object3D | null)[] = def.hardpoints.map(() => null);
+    const engineNodes: { n: number; node: THREE.Object3D }[] = [];
+    root.traverse((o) => {
+      const hp = HP_NODE.exec(o.name);
+      if (hp) {
+        const i = Number(hp[1]);
+        if (i < hardpoints.length) hardpoints[i] = o;
+      }
+      const en = ENGINE_NODE.exec(o.name);
+      if (en) engineNodes.push({ n: Number(en[1]), node: o });
+    });
+    engineNodes.sort((a, b) => a.n - b.n);
+    const engines: THREE.Sprite[] = [];
+    const engineBase: number[] = [];
+    for (const { node } of engineNodes) {
+      const s = new THREE.Sprite(this.engineMats[def.faction]);
+      const size = Number((node.userData as { size?: number }).size ?? def.length * 0.1);
+      s.scale.setScalar(size);
+      node.add(s);
+      engines.push(s);
+      engineBase.push(size);
+    }
+    const inst: ModelInstance = { group, hardpoints, engines, engineBase, halfWidth: src.halfWidth, halfHeight: src.halfHeight };
+    this.glbInstances.add(inst);
+    return inst;
+  }
+
+  private createProcedural(def: UnitDef): ModelInstance {
     const c = this.build(def);
     const mats = this.mats[def.faction];
     const group = new THREE.Group();
@@ -517,6 +733,26 @@ export class ModelFactory {
   char(inst: ModelInstance, faction: FactionId, index: number) {
     const g = inst.hardpoints[index];
     if (!g) return;
+    if (this.glbInstances.has(inst)) {
+      const m = this.glbMats[faction];
+      let engine = false;
+      g.traverse((o) => {
+        if (o instanceof THREE.Sprite) {
+          // engine glows of a dead engine block go dark
+          o.visible = false;
+          engine = true;
+        } else if (o instanceof THREE.Mesh) {
+          if (o.material === m.glow || o.material === m.window) o.visible = false;
+          else o.material = m.charred;
+        }
+      });
+      if (!engine) {
+        // knocked-out turret / dome: slumped and askew on its mount
+        g.scale.set(1, 0.7, 1);
+        g.rotation.set(0.12, 0.35, -0.1);
+      }
+      return;
+    }
     g.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         if (o.material === this.mats[faction].glow) o.visible = false;

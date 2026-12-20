@@ -1,0 +1,30 @@
+{
+ "models": [
+  "covenant_battleship",
+  "covenant_bomber",
+  "covenant_corvette",
+  "covenant_cruiser",
+  "covenant_frigate",
+  "covenant_interceptor",
+  "covenant_station",
+  "khar_battleship",
+  "khar_bomber",
+  "khar_corvette",
+  "khar_cruiser",
+  "khar_frigate",
+  "khar_interceptor",
+  "khar_station"
+ ],
+ "textures": {
+  "covenant": {
+   "albedo": "tex/cov_albedo.jpg",
+   "normal": "tex/cov_normal.jpg",
+   "orm": "tex/cov_orm.jpg"
+  },
+  "khar": {
+   "albedo": "tex/khar_albedo.jpg",
+   "normal": "tex/khar_normal.jpg",
+   "orm": "tex/khar_orm.jpg"
+  }
+ }
+}

@@ -5,6 +5,8 @@ export interface Palette {
   hull: number;
   accent: number;
   dark: number;
+  /** Team markings on GLB hulls (material 'team'); recoloured from code per team. */
+  team: number;
   glow: number;
   laser: number;
   heavy: number;
@@ -17,6 +19,7 @@ export const PALETTES: Record<FactionId, Palette> = {
     hull: 0x9aa3b0,
     accent: 0x34507a,
     dark: 0x3b4352,
+    team: 0x2f7fe0,
     glow: 0x6fd0ff,
     laser: 0x6fe4ff,
     heavy: 0x9ff0ff,
@@ -24,9 +27,10 @@ export const PALETTES: Record<FactionId, Palette> = {
     ui: '#5cc8ff',
   },
   khar: {
-    hull: 0x8c6a50,
-    accent: 0x8a2222,
+    hull: 0x9a6c4a,
+    accent: 0x8e2420,
     dark: 0x2e2623,
+    team: 0xc0301e,
     glow: 0xff6a3a,
     laser: 0xff5a32,
     heavy: 0xffa040,
