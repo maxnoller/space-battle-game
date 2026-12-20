@@ -1,11 +1,10 @@
-import '@fontsource/rajdhani/500.css';
-import '@fontsource/rajdhani/600.css';
-import '@fontsource/rajdhani/700.css';
-import '@fontsource/share-tech-mono/400.css';
+import '../fonts';
 import './menu.css';
 import type { Sfx } from '../audio';
 import { FACTIONS as FACTION_DEFS, type FactionId } from '../sim/defs';
 import type { Difficulty } from '../sim/world';
+import { perf, type PerfMode } from '../ui/perf';
+import { DEV } from '../env';
 import { CinematicDirector } from '../render/cinematic';
 import { MenuBackdrop, type DriverFactory } from './backdrop';
 import type { LoadProgress } from '../render/shipAssets';
@@ -67,6 +66,10 @@ export class MainMenu {
       if (this.root.classList.contains('hidden')) return;
       if (e.code === 'Escape' && this.page) this.setPage(null);
     });
+    // F3 while the settings page is open: keep its Off/On buttons in step
+    window.addEventListener('perfpanel', () =>
+      this.root.querySelectorAll<HTMLElement>('[data-perf]').forEach((b) => b.classList.toggle('on', Number(b.dataset.perf) === perf.mode)),
+    );
   }
 
   useDriver(f: DriverFactory) {
@@ -121,7 +124,7 @@ export class MainMenu {
     old.replaceWith(canvas);
     this.backdrop?.destroy();
     this.backdrop = new MenuBackdrop(canvas, this.driverFactory, ['covenant', 'khar']);
-    if (import.meta.env.DEV) (window as unknown as { __menu: MenuBackdrop }).__menu = this.backdrop;
+    if (DEV) (window as unknown as { __menu: MenuBackdrop }).__menu = this.backdrop;
   }
 
   hide() {
@@ -184,10 +187,13 @@ export class MainMenu {
     const speed = ($('speed') as HTMLSelectElement).value;
     return `${head}
       <div class="m-set"><span>Master volume</span><input data-set="volume" type="range" min="0" max="1" step="0.05" value="${vol}" /></div>
-      <div class="m-set"><span>Game speed</span><div class="m-seg">${[['0.75', 'Slow'], ['1', 'Normal'], ['1.5', 'Fast']]
+      <div class="m-set"><span>Game speed</span><div class="m-seg">${[['1', 'Normal'], ['2', 'Fast'], ['3', 'Fastest']]
         .map(([v, n]) => `<button data-speed="${v}" class="${v === speed ? 'on' : ''}">${n}</button>`)
         .join('')}</div></div>
-      <p class="m-note">Press <b>M</b> in battle to mute, <b>V</b> for the cinematic camera.</p>`;
+      <div class="m-set"><span>Performance panel</span><div class="m-seg">${[['0', 'Off'], ['1', 'Compact'], ['2', 'Details']]
+        .map(([v, n]) => `<button data-perf="${v}" class="${Number(v) === perf.mode ? 'on' : ''}">${n}</button>`)
+        .join('')}</div></div>
+      <p class="m-note">Press <b>M</b> in battle to mute, <b>Space</b> for the cinematic camera, <b>F3</b> for the performance panel (press again for details).</p>`;
   }
 
   private setPage(p: Page | null) {
@@ -203,7 +209,7 @@ export class MainMenu {
     panel.classList.remove('hidden');
     // replay the hologram "projection" animation
     panel.classList.remove('open');
-    void panel.offsetWidth;
+    panel.getBoundingClientRect(); // force a reflow
     panel.classList.add('open');
   }
 
@@ -227,6 +233,9 @@ export class MainMenu {
         this.sfx.ui('click');
         ($('speed') as HTMLSelectElement).value = d.speed;
         this.root.querySelectorAll<HTMLElement>('[data-speed]').forEach((b) => b.classList.toggle('on', b === el));
+      } else if (d.perf) {
+        this.sfx.ui('click');
+        perf.setMode(Number(d.perf) as PerfMode);
       } else if (d.launch !== undefined) {
         this.sfx.ui('confirm');
         this.onLaunch();
@@ -257,7 +266,7 @@ export class MainMenu {
         box.classList.remove('show');
         if (cap) {
           box.querySelector('.m-cap-text')!.textContent = cap;
-          void box.offsetWidth;
+          box.getBoundingClientRect(); // force a reflow
           box.classList.add('show');
         }
       }

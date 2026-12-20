@@ -321,6 +321,7 @@ export class Controls {
     if (this.cinematic) {
       if (e.code === CINEMATIC_KEY || e.code === 'Escape' || e.code === 'Space') {
         e.preventDefault();
+        if (e.repeat) return;
         this.cb.onCinematic?.(false);
       } else if (e.code === 'KeyP') {
         this.cb.onCinematic?.(false);
@@ -376,6 +377,8 @@ export class Controls {
         this.world.commandStop(this.ownSelected());
         return;
       case CINEMATIC_KEY:
+      case 'Space':
+        e.preventDefault();
         if (!e.repeat) {
           this.drag = null;
           this.dragging = false;
@@ -393,8 +396,7 @@ export class Controls {
       case 'KeyC':
         this.triggerAbility(2);
         return;
-      case 'Space':
-        e.preventDefault();
+      case 'KeyG':
         this.centerOnSelection();
         return;
       case 'Home':

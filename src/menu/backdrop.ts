@@ -4,6 +4,7 @@ import { MAP_ORRIN_GAP } from '../sim/map';
 import type { Unit } from '../sim/unit';
 import { World, type GameEvent } from '../sim/world';
 import { GameView } from '../render/view';
+import { perf } from '../ui/perf';
 
 /** Anything that can drive the camera: the cinematic director, or the simple fallback below. */
 export interface CameraDriver {
@@ -95,6 +96,7 @@ export class MenuBackdrop {
     for (let i = 0; i < 160; i++) this.step(1 / 30);
     this.world.events = [];
     this.driver.start();
+    perf.attach(this.view);
     requestAnimationFrame(this.frame);
   }
 
@@ -234,13 +236,19 @@ export class MenuBackdrop {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     if (document.hidden) return;
+    perf.frameStart(now);
     this.step(dt);
+    perf.lap('sim');
     const events = this.world.events;
     this.world.events = [];
     this.driver.onEvents(events);
     this.driver.update(dt);
+    perf.lap('input');
     this.view.handleEvents(events);
     this.view.sync(dt, new Set(), null, new Set());
+    perf.lap('sync');
     this.view.render();
+    perf.lap('render');
+    perf.frameEnd();
   };
 }

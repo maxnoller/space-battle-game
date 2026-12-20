@@ -1,15 +1,15 @@
 {
   "name": "void-armada",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "bun scripts/dev.ts",
+    "build": "tsc --noEmit && bun scripts/build.ts",
+    "preview": "bun scripts/dev.ts --dist",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "models": "node art/blender/dump_specs.mjs && blender -b --factory-startup --python art/blender/build_all.py --"
+    "test": "bun test",
+    "models": "bun art/blender/dump_specs.mjs && blender -b --factory-startup --python art/blender/build_all.py --"
   },
   "dependencies": {
     "@fontsource/rajdhani": "^5.3.1",
@@ -17,9 +17,9 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/bun": "^1.5.0",
     "@types/three": "^0.187.0",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.2"
-  }
+    "typescript": "^7.1.2"
+  },
+  "packageManager": "bun@1.4.4"
 }

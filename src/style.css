@@ -66,6 +66,23 @@ button {
   width: 32px; height: 28px;
 }
 #topbar button:hover { background: rgba(60, 100, 150, 0.6); }
+#speedCtl { display: flex; margin-right: 12px; }
+#topbar #speedCtl button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--muted);
+  background: rgba(20, 35, 60, 0.5);
+}
+#topbar #speedCtl button svg { height: 9px; fill: currentColor; }
+#topbar #speedCtl button:hover { color: var(--text); }
+#topbar #speedCtl button + button { border-left: none; }
+#topbar #speedCtl button:first-child { border-radius: 4px 0 0 4px; }
+#topbar #speedCtl button:last-child { border-radius: 0 4px 4px 0; }
+#topbar #speedCtl button.on { color: #04121f; background: var(--accent); border-color: var(--accent); }
 
 /* ---------- messages ---------- */
 #messages {
@@ -240,7 +257,9 @@ kbd {
   cursor: pointer;
   overflow: hidden;
 }
+.qi.active { border-color: rgba(92, 200, 255, 0.6); }
 .qi:hover { border-color: var(--bad); }
+#bays { float: right; color: var(--accent); font-weight: 600; }
 .qi .ico { width: 24px; height: 24px; position: relative; z-index: 1; }
 .qp { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(92, 200, 255, 0.3); }
 

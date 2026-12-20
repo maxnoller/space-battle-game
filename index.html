@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Void Armada</title>
     <meta name="claude:search" content="Void Armada is a real-time strategy space battle game played in the browser against an AI opponent. Players build fleets of fighters, bombers, corvettes, frigates, cruisers and battleships at an orbital station, upgrade it to unlock capital ships, and target individual hardpoints like shield generators and engines on enemy capital ships. It shows a tilted 3D view of glowing laser fire, shields and explosions over a planet, with a minimap and production panel, similar to classic capital-ship RTS skirmishes." />
-    <link rel="icon" href="icon.svg" />
+    <link rel="icon" href="./src/icon.svg" />
   </head>
   <body>
     <canvas id="gl"></canvas>
@@ -19,6 +19,7 @@
         <div class="res"><span class="lbl">Station</span><span id="level" class="val"></span></div>
         <div class="res clickable" title="Jump to station"><span class="lbl">Mines</span><span id="mines" class="val"></span></div>
         <div class="spacer"></div>
+        <div id="speedCtl"><button data-speed="1" title="Normal speed (-)"><svg viewBox="0 0 8 10"><path d="M0 1 L6 5 L0 9 Z"/></svg></button><button data-speed="2" title="2× speed"><svg viewBox="0 0 15 10"><path d="M0 1 L6 5 L0 9 Z"/><path d="M7 1 L13 5 L7 9 Z"/></svg></button><button data-speed="3" title="3× speed (+)"><svg viewBox="0 0 22 10"><path d="M0 1 L6 5 L0 9 Z"/><path d="M7 1 L13 5 L7 9 Z"/><path d="M14 1 L20 5 L14 9 Z"/></svg></button></div>
         <div id="clock"></div>
         <button id="muteBtn" title="Mute (M)">♪</button>
         <button id="menuBtn" title="Menu (Esc)">☰</button>
@@ -28,7 +29,7 @@
         <div id="minimapWrap" class="panel"><canvas id="minimap"></canvas></div>
         <div id="selection" class="panel"></div>
         <div id="build" class="panel">
-          <div class="ptitle">Station production</div>
+          <div class="ptitle">Station production <span id="bays"></span></div>
           <div id="buildGrid"></div>
           <div id="queue"></div>
         </div>
@@ -59,9 +60,11 @@
                 <tr><td>WASD, arrows, screen edge</td><td>Pan</td></tr>
                 <tr><td>Q / E, middle-drag</td><td>Rotate</td></tr>
                 <tr><td>Wheel</td><td>Zoom</td></tr>
-                <tr><td>Space / Home</td><td>Center on selection / station</td></tr>
+                <tr><td>G / Home</td><td>Center on selection / station</td></tr>
                 <tr><td>Tab</td><td>Show all hardpoints</td></tr>
-                <tr><td>V</td><td>Cinematic camera</td></tr>
+                <tr><td>Space / V</td><td>Cinematic camera</td></tr>
+                <tr><td>F3</td><td>Performance panel</td></tr>
+                <tr><td>- / +</td><td>Game speed</td></tr>
                 <tr><td>Esc / P</td><td>Pause</td></tr>
               </table>
             </div>
@@ -76,7 +79,7 @@
         <button id="quitBtn">Main menu</button>
         <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
         <label class="vol">Game speed
-          <select id="speed"><option value="0.75">Slow</option><option value="1" selected>Normal</option><option value="1.5">Fast</option></select>
+          <select id="speed"><option value="1" selected>Normal</option><option value="2">Fast (2×)</option><option value="3">Fastest (3×)</option></select>
         </label>
       </div>
     </div>

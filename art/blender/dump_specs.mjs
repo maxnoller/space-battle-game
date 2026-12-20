@@ -1,6 +1,6 @@
 // Writes art/blender/specs.json from src/sim/defs.ts so the Blender scripts use the
 // game's own lengths, radii and hardpoint offsets (defs.ts stays authoritative).
-// Node >= 23 runs the TypeScript file directly.
+// Bun (or Node >= 23) runs the TypeScript file directly.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

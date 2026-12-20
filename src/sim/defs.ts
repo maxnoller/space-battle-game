@@ -309,10 +309,11 @@ export function getDef(faction: FactionId, role: Role): UnitDef {
 
 export const BUILDABLE: Role[] = ['interceptor', 'bomber', 'corvette', 'frigate', 'cruiser', 'battleship'];
 
+/** bays: how many queue items the station works on at once */
 export const STATION_LEVELS = [
-  { level: 1, popCap: 25, upgradeCost: 0, upgradeTime: 0 },
-  { level: 2, popCap: 35, upgradeCost: 1500, upgradeTime: 25 },
-  { level: 3, popCap: 50, upgradeCost: 3000, upgradeTime: 35 },
+  { level: 1, popCap: 25, bays: 1, upgradeCost: 0, upgradeTime: 0 },
+  { level: 2, popCap: 35, bays: 2, upgradeCost: 1500, upgradeTime: 25 },
+  { level: 3, popCap: 50, bays: 3, upgradeCost: 3000, upgradeTime: 35 },
 ];
 
 /** Toggle unfinished systems. Mining nodes/platforms are switched off for now. */

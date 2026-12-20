@@ -14,6 +14,8 @@ import { Hud } from './ui/hud';
 import { CinematicDirector, Letterbox } from './render/cinematic';
 import { MainMenu } from './menu/menu';
 import { loadShipAssets, shipLoadState } from './render/shipAssets';
+import { perf } from './ui/perf';
+import { DEV } from './env';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -73,8 +75,11 @@ class Game {
     });
     on(window, 'keydown', (e: KeyboardEvent) => {
       if (e.code === 'KeyM') $('muteBtn').textContent = sfx.toggleMute() ? '✕' : '♪';
+      else if (e.code === 'Minus' || e.code === 'NumpadSubtract') stepSpeed(-1);
+      else if (e.code === 'Equal' || e.code === 'NumpadAdd') stepSpeed(1);
     });
     this.hud.message(`Commander, the ${this.world.factionName(1)} fleet is approaching. Destroy their station.`, 'info');
+    perf.attach(this.view);
     requestAnimationFrame(this.frame);
   }
 
@@ -89,7 +94,7 @@ class Game {
       this.cam.keys.clear();
       this.cam.enabled = false;
       this.controls.cinematic = true;
-      this.letterbox.set(true, 'Cinematic camera · V, Esc or click to exit');
+      this.letterbox.set(true, 'Cinematic camera · Space, Esc or click to exit');
     } else {
       const pose = { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov };
       this.cine!.stop();
@@ -115,20 +120,24 @@ class Game {
     requestAnimationFrame(this.frame);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    perf.frameStart(now);
     const w = this.world;
     const cine = this.cine;
     if (!cine) {
       this.cam.update(dt);
       this.controls.update();
     }
+    perf.lap('input');
     const simDt = this.paused || this.endTimer > 0 ? 0 : dt * this.speed;
     if (simDt > 0) {
-      const steps = simDt > 0.034 ? 2 : 1;
+      // fixed-size substeps, so 2× and 3× fight exactly like 1×
+      const steps = Math.max(1, Math.ceil(simDt / 0.034));
       for (let i = 0; i < steps; i++) {
         this.ai.update(simDt / steps);
         w.update(simDt / steps);
       }
     }
+    perf.lap('sim');
     const events = w.events;
     w.events = [];
     this.sfx.frame();
@@ -143,12 +152,16 @@ class Game {
     } else {
       this.view.sync(this.paused ? 0 : dt * this.speed, this.controls.selected, this.controls.hovered, this.controls.targetedUnits());
     }
+    perf.lap('sync');
     this.view.render();
+    perf.lap('render');
     if (!cine) {
       this.overlay.draw(w, this.view, this.controls);
       this.minimap.draw();
     }
     this.hud.update(dt);
+    perf.lap('ui');
+    perf.frameEnd();
 
     if (w.winner !== null) {
       if (this.endTimer < 0) this.endTimer = 3.5;
@@ -235,7 +248,7 @@ let launchPending = false;
 const assets = new URLSearchParams(location.search).has('procedural')
   ? Promise.resolve(shipLoadState())
   : loadShipAssets((p) => menu.setLoad(p, launchPending));
-assets.then(() => {
+void assets.then(() => {
   if (!launchPending) menu.refreshBackdrop();
 });
 
@@ -246,7 +259,7 @@ function start() {
     if (launchPending) return;
     launchPending = true;
     menu.setLoad(shipLoadState(), true);
-    assets.then(() => {
+    void assets.then(() => {
       launchPending = false;
       start();
     });
@@ -262,8 +275,8 @@ function start() {
   old.replaceWith(canvas);
   ['menu', 'pause', 'end'].forEach((id) => $(id).classList.add('hidden'));
   game = new Game({ ...settings }, sfx, canvas);
-  game.speed = Number(($('speed') as HTMLSelectElement).value);
-  if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
+  setSpeed(($('speed') as HTMLSelectElement).value);
+  if (DEV) (window as unknown as { __game: Game }).__game = game;
 }
 
 function toMenu() {
@@ -282,8 +295,29 @@ $('resumeBtn').addEventListener('click', () => game?.togglePause(false));
 $('menuBtn').addEventListener('click', () => game?.togglePause(true));
 $('muteBtn').addEventListener('click', () => ($('muteBtn').textContent = sfx.toggleMute() ? '✕' : '♪'));
 ($('volume') as HTMLInputElement).addEventListener('input', (e) => sfx.setVolume(Number((e.target as HTMLInputElement).value)));
-($('speed') as HTMLSelectElement).addEventListener('change', (e) => {
-  if (game) game.speed = Number((e.target as HTMLSelectElement).value);
+// game speed: the pause menu's select is the source of truth; the top-bar switch and -/+ follow it
+const SPEEDS = ['1', '2', '3'];
+function setSpeed(v: string) {
+  const sel = $('speed') as HTMLSelectElement;
+  sel.value = v;
+  if (game) game.speed = Number(v);
+  $('speedCtl').querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.speed === v));
+}
+function stepSpeed(dir: number) {
+  const i = SPEEDS.indexOf(($('speed') as HTMLSelectElement).value);
+  const next = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, i + dir))];
+  if (next !== SPEEDS[i]) {
+    setSpeed(next);
+    sfx.ui('click');
+  }
+}
+($('speed') as HTMLSelectElement).addEventListener('change', (e) => setSpeed((e.target as HTMLSelectElement).value));
+$('speedCtl').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+  if (b?.dataset.speed) {
+    setSpeed(b.dataset.speed);
+    sfx.ui('click');
+  }
 });
 
 // dev convenience: ?autostart skips the menu

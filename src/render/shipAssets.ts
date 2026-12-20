@@ -3,7 +3,7 @@
 // still loading when the timeout hits, falls back to the procedural models in models.ts.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader, DRACO_GLTF_CONFIG } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { FactionId, Role } from '../sim/defs';
 
 export interface LoadProgress {
@@ -48,10 +48,10 @@ export function shipLoadState(): LoadProgress {
  */
 export function loadShipAssets(onProgress?: (p: LoadProgress) => void, timeoutMs = 25000): Promise<LoadProgress> {
   if (loading) {
-    if (onProgress) loading.then(onProgress);
+    if (onProgress) void loading.then(onProgress);
     return loading;
   }
-  const base = `${import.meta.env.BASE_URL}models/`;
+  const base = 'models/'; // relative, so the game works from any folder
   const report = () => onProgress?.({ ...state });
   loading = (async () => {
     let manifest: Manifest;
@@ -64,8 +64,8 @@ export function loadShipAssets(onProgress?: (p: LoadProgress) => void, timeoutMs
       report();
       return state;
     }
-    // the glTF-only Draco decoder that ships with three; Vite bundles it as hashed assets
-    const draco = new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG);
+    // three's glTF-only Draco decoder: the dev server serves it and the build copies it to draco/
+    const draco = new DRACOLoader().setDecoderPath('draco/');
     const gltf = new GLTFLoader().setDRACOLoader(draco);
     const texLoader = new THREE.TextureLoader();
     const factions = Object.keys(manifest.textures) as FactionId[];
@@ -119,7 +119,7 @@ export function loadShipAssets(onProgress?: (p: LoadProgress) => void, timeoutMs
     clearTimeout(timer);
     closed = true;
     // the decoder workers are only needed while parsing
-    Promise.allSettled(jobs).then(() => draco.dispose());
+    void Promise.allSettled(jobs).then(() => draco.dispose());
     state = { ...state, done: true };
     report();
     return state;

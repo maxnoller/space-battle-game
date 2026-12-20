@@ -1,16 +1,10 @@
 // Checks the Blender-exported ship models against the game data: hardpoint empties
 // sit exactly at the defs.ts offsets, engines exist, materials use the names the game
 // tints, and the hull fits the unit's length and radius.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { getDef, type FactionId, type Role } from '../sim/defs';
 
-// node:fs without pulling Node's global types into the browser tsconfig
-interface Fs {
-  readFileSync(p: URL): Uint8Array;
-  existsSync(p: URL): boolean;
-}
-const fsName = 'node:fs';
-const { readFileSync, existsSync } = (await import(/* @vite-ignore */ fsName)) as Fs;
 const DIR = new URL('../../public/models/', import.meta.url);
 const join = (_dir: URL, file: string) => new URL(file, DIR);
 const text = (f: URL) => new TextDecoder().decode(readFileSync(f));

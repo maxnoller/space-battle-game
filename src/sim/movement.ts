@@ -1,5 +1,5 @@
 import { clamp, dist, wrapAngle, type Vec2 } from './math';
-import type { Unit } from './unit';
+import type { Order, Unit } from './unit';
 import type { World } from './world';
 import type { Circle } from './map';
 import { fieldRocks, type Rock } from './rocks';
@@ -157,9 +157,37 @@ function setIdle(u: Unit) {
   u.order = { type: 'idle' };
   u.guard = { ...u.pos };
   u.engage = null;
+  u.pace = null;
 }
 
-function steerTo(u: Unit, tx: number, ty: number, dt: number, factor: number, arrive: boolean) {
+/** Top speed this unit can actually make right now (never 0, so ETAs stay finite). */
+function topSpeed(u: Unit) {
+  return u.def.speed * Math.max(0.3, u.speedMult());
+}
+
+/**
+ * Speed that gets `u` to its move point when the slowest member of its fleet gets to its own,
+ * so a mixed group arrives together. Infinity when the unit moves alone.
+ */
+function fleetPace(world: World, u: Unit, o: Extract<Order, { type: 'move' }>): number {
+  const f = o.fleet;
+  if (!f) return Infinity;
+  if (f.stamp !== world.time) {
+    f.stamp = world.time;
+    f.eta = 0;
+    for (const m of f.members) {
+      const mo = m.order;
+      if (m.dead || mo.type !== 'move' || mo.fleet !== f) continue;
+      const p = m.pace ?? m.pos;
+      f.eta = Math.max(f.eta, Math.hypot(mo.x - p.x, mo.y - p.y) / topSpeed(m));
+    }
+  }
+  if (f.eta <= 0.05) return Infinity;
+  const p = u.pace ?? u.pos;
+  return Math.hypot(o.x - p.x, o.y - p.y) / f.eta;
+}
+
+function steerTo(u: Unit, tx: number, ty: number, dt: number, factor: number, arrive: boolean, cap = Infinity) {
   // braking uses the real distance to the goal; heading follows the terrain-free route
   const d = Math.hypot(tx - u.pos.x, ty - u.pos.y);
   const aim = avoidTerrain(u, tx, ty);
@@ -174,7 +202,7 @@ function steerTo(u: Unit, tx: number, ty: number, dt: number, factor: number, ar
   }
   if (u.isSmall) f = Math.max(f, arrive && d < 20 ? 0.3 : 0.5);
   else f *= clamp(1 - diff / (Math.PI * 0.7), 0.12, 1);
-  approachSpeed(u, maxSp * f, dt);
+  approachSpeed(u, Math.min(maxSp * f, cap), dt);
 }
 
 function turnToward(u: Unit, desired: number, dt: number) {
@@ -315,13 +343,31 @@ export function updateMovement(world: World, u: Unit, dt: number) {
         }
       }
     }
-    const d = Math.hypot(o.x - u.pos.x, o.y - u.pos.y);
     const arriveR = u.isSmall ? 18 : Math.max(6, u.def.radius * 0.3);
-    if (d < arriveR) {
-      setIdle(u);
-      u.guard = { x: o.x, y: o.y };
+    const pace = fleetPace(world, u, o);
+    if (u.isSmall && pace < topSpeed(u) * 0.5) {
+      // the fleet is too slow to fly with: circle a marker that travels at the fleet's pace
+      const p = (u.pace ??= { ...u.pos });
+      const pd = Math.hypot(o.x - p.x, o.y - p.y);
+      if (pd < arriveR) {
+        setIdle(u);
+        u.guard = { x: o.x, y: o.y };
+      } else {
+        const step = Math.min(pd, pace * dt);
+        p.x += ((o.x - p.x) / pd) * step;
+        p.y += ((o.y - p.y) / pd) * step;
+        u.orbitPhase += dt * (u.cls === 'fighter' ? 0.9 : 0.6);
+        steerTo(u, p.x + Math.cos(u.orbitPhase) * 45 + u.slot.x, p.y + Math.sin(u.orbitPhase) * 45 + u.slot.y, dt, 0.6, false);
+      }
     } else {
-      steerTo(u, o.x, o.y, dt, 1, !u.isSmall);
+      u.pace = null;
+      const d = Math.hypot(o.x - u.pos.x, o.y - u.pos.y);
+      if (d < arriveR) {
+        setIdle(u);
+        u.guard = { x: o.x, y: o.y };
+      } else {
+        steerTo(u, o.x, o.y, dt, 1, !u.isSmall, pace);
+      }
     }
     if (u.isSmall) u.alt += (u.def.altitude - u.alt) * Math.min(1, dt * 0.3);
     integrate(world, u, dt);

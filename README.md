@@ -14,8 +14,8 @@ are no asset downloads.
 ## Play
 
 ```bash
-npm install
-npm run dev      # http://localhost:5173
+bun install
+bun run dev      # http://localhost:5173
 ```
 
 Pick a faction (Solar Covenant or Khar Ascendancy) and an AI difficulty, then launch.
@@ -31,25 +31,29 @@ Pick a faction (Solar Covenant or Khar Ascendancy) and an AI difficulty, then la
 | WASD, arrows, screen edge | Pan |
 | Q / E, middle-drag | Rotate camera |
 | Wheel | Zoom |
-| Space / Home | Center on selection / station |
+| G / Home | Center on selection / station |
 | Tab | Show all hardpoints |
-| V | Cinematic camera (Esc or click to leave) |
+| Space / V | Cinematic camera (Space, V, Esc or click to leave) |
+| F3 or ` | Performance panel: frame time, CPU per system, GPU time, draw calls, memory |
+| - / + | Slower / faster game speed (also in the top bar) |
 | Esc / P | Pause |
 
 ## Scripts
 
 | Command | |
 |---|---|
-| `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck + production build into `dist/` |
-| `npm test` | Simulation tests, including full headless AI-vs-AI matches |
-| `npm run models` | Rebuild every ship model in Blender (see `art/blender/README.md`) |
+| `bun run dev` | Dev server with hot reload (Bun's HTML bundler) |
+| `bun run build` | Typecheck + production build into `dist/` |
+| `bun run preview` | Serve the built `dist/` on http://localhost:4173 |
+| `bun test` | Simulation tests, including full headless AI-vs-AI matches |
+| `bun run models` | Rebuild every ship model in Blender (see `art/blender/README.md`) |
 
 ## Layout
 
 ```
 docs/DESIGN.md      genre research, feature list, roster, ship design language, balance notes
-art/blender/        bpy scripts that build every ship model (npm run models)
+scripts/            Bun dev server and production build
+art/blender/        bpy scripts that build every ship model (bun run models)
 public/models/      generated ship GLBs, shared hull textures, manifest
 src/sim/            deterministic-friendly simulation (no rendering)
   defs.ts           units, weapons, hardpoints, abilities, factions

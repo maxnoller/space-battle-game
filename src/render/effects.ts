@@ -33,6 +33,12 @@ class Particles {
   readonly points: THREE.Points;
   private max: number;
   private count = 0;
+  get live() {
+    return this.count;
+  }
+  get capacity() {
+    return this.max;
+  }
   private pos: Float32Array;
   private col: Float32Array;
   private size: Float32Array;
@@ -460,6 +466,17 @@ export class Effects {
   }
 
   // ---------- per-frame ----------
+
+  stats() {
+    return {
+      glow: this.glow.live,
+      glowMax: this.glow.capacity,
+      smoke: this.smoke.live,
+      smokeMax: this.smoke.capacity,
+      bolts: this.bolts.count + this.orbs.count,
+      debris: this.debris.length,
+    };
+  }
 
   update(dt: number, world: World, cameraHeight: number, viewportH: number, objectFor: (id: number) => THREE.Object3D | undefined) {
     this.time += dt;

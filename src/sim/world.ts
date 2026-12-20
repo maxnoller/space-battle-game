@@ -15,7 +15,7 @@ import {
 } from './defs';
 import { type MapDef } from './map';
 import { Rng, clamp, dist, dist2, type Vec2 } from './math';
-import { Squad, Unit } from './unit';
+import { Squad, Unit, type Fleet } from './unit';
 import { updateWeapons, updateProjectiles, scan } from './combat';
 import { updateMovement, separate } from './movement';
 
@@ -197,6 +197,12 @@ export class World {
     return n;
   }
 
+  /** Queue items the station builds in parallel (one more per station level). */
+  buildBays(team: Team): number {
+    const st = this.teams[team].station;
+    return STATION_LEVELS[(st?.level ?? 1) - 1].bays;
+  }
+
   popCap(team: Team): number {
     const st = this.teams[team].station;
     return STATION_LEVELS[(st?.level ?? 1) - 1].popCap;
@@ -221,6 +227,7 @@ export class World {
     for (const u of movers) maxR = Math.max(maxR, Math.hypot(u.pos.x - cx, u.pos.y - cy));
     const limit = clamp(40 + movers.length * 14, 60, 260);
     const scale = Math.min(1, limit / maxR);
+    const fleet: Fleet | undefined = movers.length > 1 ? { members: movers, stamp: -1, eta: 0 } : undefined;
     for (const u of movers) {
       let ox = (u.pos.x - cx) * scale;
       let oy = (u.pos.y - cy) * scale;
@@ -236,8 +243,10 @@ export class World {
       const p = u.threadsAsteroids
         ? this.passable({ x: x + ox, y: y + oy }, u.def.radius + 4, true)
         : this.passable({ x: x + ox, y: y + oy }, u.def.radius + 20);
-      u.order = { type: 'move', x: p.x, y: p.y, attackMove };
+      u.order = { type: 'move', x: p.x, y: p.y, attackMove, fleet };
       u.engage = null;
+      u.escort = null;
+      u.pace = null;
     }
   }
 
@@ -246,6 +255,8 @@ export class World {
       if (u.dead || u === target) continue;
       u.order = { type: 'attack', targetId: target.id, hardpoint };
       u.engage = null;
+      u.escort = null;
+      u.pace = null;
       u.strafe = 'approach';
     }
   }
@@ -256,6 +267,8 @@ export class World {
       u.order = { type: 'idle' };
       u.guard = { ...u.pos };
       u.engage = null;
+      u.escort = null;
+      u.pace = null;
     }
   }
 
@@ -439,25 +452,25 @@ export class World {
       const inc = this.income(ts.team) * dt;
       ts.credits += inc;
       ts.stats.creditsEarned += inc;
-      const item = ts.queue[0];
-      if (!item) continue;
-      if (item.kind === 'unit') {
-        // if over cap (e.g. station downgraded) production waits
+      // the first `bays` items in the queue are built side by side
+      const bays = this.buildBays(ts.team);
+      for (let i = 0, busy = 0; i < ts.queue.length && busy < bays; busy++) {
+        const item = ts.queue[i];
         item.progress += dt;
-        if (item.progress >= item.total) {
-          ts.queue.shift();
-          this.deliver(ts, item.role);
+        if (item.progress < item.total) {
+          i++;
+          continue;
         }
-      } else {
-        item.progress += dt;
-        if (item.progress >= item.total) {
-          ts.queue.shift();
+        ts.queue.splice(i, 1);
+        if (item.kind === 'unit') {
+          this.deliver(ts, item.role);
+        } else {
           const st = ts.station;
           st.level = item.level;
           const add = st.maxHull * 0.2;
           st.maxHull += add;
           st.hull = Math.min(st.maxHull, st.hull + add + st.maxHull * 0.15);
-          if (ts.team === this.player) this.message(`Station upgraded to level ${item.level}`, 'good');
+          if (ts.team === this.player) this.message(`Station upgraded to level ${item.level}: ${STATION_LEVELS[item.level - 1].bays} ships can now be built at once`, 'good');
         }
       }
     }

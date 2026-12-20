@@ -63,7 +63,8 @@ export class AICommander {
       // save up for the upgrade once it's due (unless we're fighting off an attack)
       if (ready && ts.credits < next.upgradeCost && this.mode !== 'defend') return;
     }
-    if (ts.queue.length >= 2) return;
+    // keep every build bay busy, plus one item waiting
+    if (ts.queue.length > w.buildBays(this.team)) return;
 
     // hangar-launched defenders don't count: building interceptors to chase them never ends
     const enemy = this.enemies().filter((u) => !u.hangarSpawn);

@@ -162,7 +162,8 @@ its hull reaches 0.
   back to neutral.
 - Station levels: L1 has fighters, bombers and corvettes. L2 (1,500 credits)
   adds frigates. L3 (3,000 credits) adds cruisers and battleships. Each level
-  raises the population cap and the station's hull.
+  raises the population cap and the station's hull, and adds a build bay: L1
+  builds one queued item at a time, L2 two and L3 three, in queue order.
 - **Win** by destroying the enemy station. **Lose** if yours is destroyed.
 
 ## 5. Controls
@@ -178,9 +179,11 @@ its hull reaches 0.
 | WASD / arrows / screen edge | Pan camera |
 | Q / E or middle-drag | Rotate camera |
 | Mouse wheel | Zoom |
-| Space | Center on selection |
+| G | Center on selection (or double-tap a group number) |
 | Tab | Toggle hardpoint markers |
-| V | Cinematic camera (V, Esc or a click leaves it) |
+| Space / V | Cinematic camera (Space, V, Esc or a click leaves it) |
+| F3 or ` | Performance panel (also in Settings) |
+| - / + | Game speed (also the top-bar switch) |
 | P / Esc | Pause |
 
 ### Cinematic camera
@@ -199,7 +202,7 @@ GameReplays "Secrets of EaW" FAQ, the EaW manual's controls page, a
 VideoGamer review, and LucasForums archive threads.
 
 **Our version** (`src/render/cinematic.ts`, original design):
-- **Toggle:** V. Esc, V, Space or any click leaves it, and P leaves it and pauses. Letterbox
+- **Toggle:** Space or V, as in EaW where Space is the cinematic key. Esc, V, Space or any click leaves it, and P leaves it and pauses. Letterbox
   bars (2.39:1) animate in, and the HUD, overlay, minimap and selection rings hide. A
   caption in the lower bar names the subject ("Khar Ascendancy · Leviathan
   Battleship"). The sim keeps running, and sound is heard from the shot's
@@ -233,9 +236,10 @@ VideoGamer review, and LucasForums archive threads.
   runs with no input and favors longer, more majestic orbit, flyby and wide shots.
 
 ## 6. Technical approach
-- **Stack**: TypeScript, Vite and Three.js (WebGL) with an UnrealBloom post pass.
+- **Stack**: TypeScript and Three.js (WebGL) with an UnrealBloom post pass. Bun is the
+  package manager, dev server, bundler and test runner (`scripts/dev.ts`, `scripts/build.ts`).
   Runs in any modern browser, with no assets to download.
-- **Ships are built in Blender from scripts** (`art/blender/`, `npm run models`):
+- **Ships are built in Blender from scripts** (`art/blender/`, `bun run models`):
   14 Draco-compressed GLBs (about 1.4 MiB) plus one shared tiling texture set per
   faction (about 0.9 MiB), loaded at startup with progress in the main menu. Every
   model falls back to the old procedural ship (extruded silhouette plus greebles)
@@ -245,7 +249,7 @@ VideoGamer review, and LucasForums archive threads.
   generated at load time.
 - **Simulation is separate from rendering** (`src/sim`). The sim runs on the
   XZ plane, emits events (fire, hit, explosion, message), and is unit-tested
-  headless with Vitest.
+  headless with `bun test`.
 - **Render layer** (`src/render`) mirrors sim entities into Three.js objects.
   Projectiles are instanced meshes and particles are pooled.
 - **UI**: a DOM HUD plus one 2D canvas overlay for health bars, hardpoint

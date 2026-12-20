@@ -10,6 +10,7 @@ import { Effects } from './effects';
 import { Environment } from './environment';
 import { ModelFactory, type ModelInstance } from './models';
 import { makeSpaceEnvironment } from './envmap';
+import { perf, type PerfSource } from '../ui/perf';
 
 interface UnitView {
   unit: Unit;
@@ -32,7 +33,7 @@ export interface ScreenPoint {
 
 const _v = new THREE.Vector3();
 
-export class GameView {
+export class GameView implements PerfSource {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -61,6 +62,8 @@ export class GameView {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // the composer renders several passes per frame; count them all, reset once per frame
+    this.renderer.info.autoReset = false;
     this.camera = new THREE.PerspectiveCamera(45, 1, 2, 30000);
     this.scene.background = new THREE.Color(0x020308);
     this.env = new Environment(world.map);
@@ -299,10 +302,32 @@ export class GameView {
 
   render() {
     this.models.updateBatches();
+    this.renderer.info.reset();
+    perf.gpuBegin();
     this.composer.render();
+    perf.gpuEnd();
+  }
+
+  /** Scene counts for the performance panel. */
+  stats(): [string, string | number][] {
+    const w = this.world;
+    let a = 0, b = 0;
+    for (const u of w.units) {
+      if (u.dead) continue;
+      if (u.team === 0) a++;
+      else b++;
+    }
+    const fx = this.effects.stats();
+    return [
+      ['Ships', `${a} vs ${b}`],
+      ['Shots', w.projectiles.length],
+      ['Particles', fx.glow + fx.smoke],
+      ['Debris', fx.debris],
+    ];
   }
 
   dispose() {
+    perf.detach(this);
     this.renderer.dispose();
   }
 }

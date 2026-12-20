@@ -1,9 +1,21 @@
 import type { AbilityId, FactionId, HardpointDef, Team, UnitDef, WeaponDef } from './defs';
 import { localToWorld, type Vec2 } from './math';
 
+/**
+ * Ships given one move order together. Everyone paces itself to arrive when the slowest does,
+ * so a mixed fleet moves as one instead of the fast hulls racing ahead.
+ */
+export interface Fleet {
+  members: Unit[];
+  /** world.time the ETA was last worked out */
+  stamp: number;
+  /** seconds until the slowest member arrives */
+  eta: number;
+}
+
 export type Order =
   | { type: 'idle' }
-  | { type: 'move'; x: number; y: number; attackMove: boolean }
+  | { type: 'move'; x: number; y: number; attackMove: boolean; fleet?: Fleet }
   | { type: 'attack'; targetId: number; hardpoint: number | null };
 
 export interface HardpointState {
@@ -69,6 +81,8 @@ export class Unit {
   /** Enemies within scan radius, refreshed periodically. */
   nearby: Unit[] = [];
   scanTimer = 0;
+  /** Fighters too fast for their fleet circle this marker, which moves at the fleet's pace. */
+  pace: Vec2 | null = null;
   /** Unit we are chasing without an explicit order (idle engage / attack-move). */
   engage: Unit | null = null;
   // Fighter strafing state
@@ -81,7 +95,7 @@ export class Unit {
   hangarSquads: Squad[] = [];
   /** Launched from a hangar: doesn't count towards population. */
   hangarSpawn = false;
-  /** Parent carrier this hangar-launched unit guards. */
+  /** Carrier this hangar-launched unit guards while idle. Any command releases it to guard where it ends up. */
   escort: Unit | null = null;
   level = 1;
   dead = false;

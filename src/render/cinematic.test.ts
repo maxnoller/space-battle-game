@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import * as THREE from 'three';
 import { World } from '../sim/world';
 import { AICommander } from '../sim/ai';

@@ -1,0 +1,68 @@
+/* Performance panel (F3). Compact by default; .open shows the details. */
+#perf {
+  --pf-c: #8fdcff;
+  --pf-mute: rgba(170, 205, 230, 0.55);
+  --pf-tone: #4ade80;
+  position: fixed;
+  top: 50px;
+  right: 10px;
+  z-index: 60;
+  width: 228px;
+  padding: 8px 10px 6px;
+  background: rgba(4, 10, 18, 0.82);
+  border: 1px solid rgba(143, 220, 255, 0.25);
+  border-left: 2px solid var(--pf-tone);
+  color: #d6e3f2;
+  font: 11px/1.4 'Share Tech Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  backdrop-filter: blur(3px);
+}
+#perf[data-tone='warn'] { --pf-tone: #ffb547; }
+#perf[data-tone='bad'] { --pf-tone: #f05252; }
+#perf b { font-weight: 400; color: #fff; }
+
+/* ---- level 1: the glance ---- */
+#perf .pf-top { display: flex; align-items: center; gap: 9px; }
+#perf .pf-fps { display: flex; flex-direction: column; align-items: center; min-width: 40px; }
+#perf .pf-fps b { font-size: 26px; line-height: 1; color: var(--pf-tone); }
+#perf .pf-fps span,
+#perf .pf-sub { color: var(--pf-mute); font-size: 10px; letter-spacing: 0.06em; }
+#perf .pf-fps span { text-transform: uppercase; letter-spacing: 0.14em; }
+#perf .pf-sub { white-space: nowrap; }
+#perf .pf-sub b { font-size: 12px; }
+#perf .pf-graph { flex: 1; min-width: 0; height: 34px; background: rgba(143, 220, 255, 0.05); }
+#perf .pf-verdict { margin-top: 6px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#perf .pf-verdict i { display: inline-block; width: 6px; height: 6px; margin-right: 6px; vertical-align: 1px; background: var(--pf-tone); }
+
+/* ---- level 2: the details ---- */
+#perf .pf-more { display: none; }
+#perf.open .pf-more { display: block; }
+#perf .pf-sec {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 9px 0 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(143, 220, 255, 0.14);
+}
+#perf .pf-sec span { color: var(--pf-c); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; }
+#perf .pf-sec b { margin-right: auto; }
+#perf .pf-sec b:last-child { margin-right: 0; }
+#perf .pf-bar { position: relative; display: flex; height: 6px; background: rgba(143, 220, 255, 0.08); margin-bottom: 4px; }
+#perf .pf-bar i { display: block; height: 100%; }
+#perf .pf-bar u { position: absolute; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, 0.7); }
+#perf .pf-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 6px; }
+#perf .pf-row i { width: 6px; height: 6px; }
+#perf .pf-row span { color: var(--pf-mute); }
+#perf .pf-row.dim { opacity: 0.4; }
+#perf .pf-row b::after { content: ' ms'; color: var(--pf-mute); }
+#perf .pf-grid { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+#perf .pf-grid span { color: var(--pf-mute); }
+#perf .pf-grid b { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#perf .pf-grid em { font-style: normal; }
+#perf .pf-grid small { color: var(--pf-mute); font-size: 10px; }
+
+#perf .pf-foot { display: flex; gap: 6px; align-items: center; margin-top: 6px; color: var(--pf-mute); font-size: 9.5px; }
+#perf .pf-key { border: 1px solid rgba(143, 220, 255, 0.3); padding: 0 4px; }
+#perf:not(:hover) .pf-foot { opacity: 0.6; }

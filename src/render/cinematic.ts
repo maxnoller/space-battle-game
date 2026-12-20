@@ -826,7 +826,7 @@ export class Letterbox {
     this.shown = text;
     // restart the fade so each cut gets a fresh caption reveal
     this.caption.classList.remove('show');
-    void this.caption.offsetWidth;
+    this.caption.getBoundingClientRect(); // force a reflow
     this.caption.textContent = text ?? '';
     if (text) this.caption.classList.add('show');
   }

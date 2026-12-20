@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { World } from './world';
 import { AICommander } from './ai';
 import { MAP_ORRIN_GAP } from './map';
@@ -108,4 +108,73 @@ describe('full match', () => {
       expect(s[0].lost + s[1].lost).toBeGreaterThan(3);
     }, 60_000);
   }
+});
+
+describe('hangar fighters', () => {
+  it('orbit their carrier until ordered, then hold where the order leaves them', () => {
+    const w = new World(MAP_ORRIN_GAP, ['covenant', 'khar'], 'normal', 7);
+    const st = w.teams[0].station!;
+    const squad = w.spawnGroup('interceptor', 0, { ...st.pos }, st.heading, true);
+    for (const m of squad) {
+      m.escort = st;
+      m.guard = { ...st.pos };
+    }
+    const far = (ms: typeof squad) => Math.max(...ms.map((m) => Math.hypot(m.pos.x - st.pos.x, m.pos.y - st.pos.y)));
+    for (let i = 0; i < 300; i++) w.update(1 / 30);
+    expect(far(squad)).toBeLessThan(st.def.radius + 120); // unordered: they guard the station
+
+    const dest = { x: st.pos.x + (st.pos.x < 0 ? 700 : -700), y: st.pos.y + 150 };
+    w.commandMove(squad, dest.x, dest.y);
+    for (let i = 0; i < 30 * 30; i++) w.update(1 / 30);
+    for (const m of squad) {
+      expect(m.order.type).toBe('idle');
+      expect(Math.hypot(m.pos.x - dest.x, m.pos.y - dest.y)).toBeLessThan(120); // not flying home
+    }
+  });
+});
+
+describe('fleet moves', () => {
+  it('a mixed fleet arrives together instead of the fast ships racing ahead', () => {
+    const w = new World(MAP_ORRIN_GAP, ['covenant', 'khar'], 'normal', 11);
+    // open water south of the centre field, away from both stations
+    const roles = ['interceptor', 'corvette', 'frigate', 'cruiser'] as const;
+    const fleet = roles.flatMap((r, i) => w.spawnGroup(r, 0, { x: -500, y: -520 + i * 40 }, 0));
+    w.commandMove(fleet, 300, -480);
+    const arrived = new Map<number, number>();
+    const spread: number[] = [];
+    for (let i = 0; i < 30 * 90 && arrived.size < fleet.length; i++) {
+      w.update(1 / 30);
+      for (const u of fleet) if (u.order.type === 'idle' && !arrived.has(u.id)) arrived.set(u.id, w.time);
+      if (i % 30 === 0) {
+        const big = fleet.filter((u) => !u.isSmall);
+        const xs = big.map((u) => u.pos.x);
+        spread.push(Math.max(...xs) - Math.min(...xs));
+      }
+    }
+    expect(arrived.size).toBe(fleet.length);
+    const times = [...arrived.values()];
+    // corvettes are 2.75x faster than the cruiser, but nobody lands more than a few seconds early
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThan(8);
+    // and the big hulls stay in one group on the way
+    expect(Math.max(...spread)).toBeLessThan(140);
+  });
+});
+
+describe('production', () => {
+  it('an upgraded station builds one more ship at a time per level', () => {
+    const w = new World(MAP_ORRIN_GAP, ['covenant', 'khar'], 'normal', 3);
+    const ts = w.teams[0];
+    const built = (lvl: number) => {
+      ts.station!.level = lvl;
+      ts.queue = [];
+      ts.credits = 1e6;
+      for (let i = 0; i < 4; i++) w.queueUnit(0, 'interceptor');
+      const t = ts.queue[0].total;
+      for (let i = 0; i < Math.ceil((t + 0.5) * 30); i++) w.update(1 / 30);
+      return 4 - ts.queue.length;
+    };
+    expect(built(1)).toBe(1);
+    expect(built(2)).toBe(2);
+    expect(built(3)).toBe(3);
+  });
 });

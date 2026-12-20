@@ -152,7 +152,6 @@ export class Environment {
   private rockGeos: THREE.BufferGeometry[] = [];
   private planet: THREE.Mesh;
   private nebulaSprites: THREE.Sprite[] = [];
-  private time = 0;
   readonly sun: THREE.DirectionalLight;
 
   constructor(map: MapDef) {
@@ -316,7 +315,6 @@ export class Environment {
   }
 
   update(dt: number) {
-    this.time += dt;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();

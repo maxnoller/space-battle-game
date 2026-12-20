@@ -194,12 +194,14 @@ export class Hud {
 
   private updateQueue() {
     const ts = this.world.teams[this.world.player];
+    const bays = this.world.buildBays(this.world.player);
+    $('bays').textContent = bays > 1 ? `${bays} bays` : '';
     const html = ts.queue
       .map((q, i) => {
         const role = q.kind === 'unit' ? q.role : null;
-        const pct = i === 0 ? (q.progress / q.total) * 100 : 0;
+        const pct = i < bays ? (q.progress / q.total) * 100 : 0;
         const ico = role ? icon(role) : '<svg class="ico" viewBox="0 0 40 40"><path d="M20 4 L34 20 H25 V36 H15 V20 H6 Z"/></svg>';
-        return `<div class="qi" data-q="${i}" title="Click to cancel (refund)">${ico}<div class="qp" style="height:${pct.toFixed(0)}%"></div></div>`;
+        return `<div class="qi${i < bays ? ' active' : ''}" data-q="${i}" title="Click to cancel (refund)">${ico}<div class="qp" style="height:${pct.toFixed(0)}%"></div></div>`;
       })
       .join('');
     setHTML($('queue'), html || '<span class="empty">Production queue empty</span>');
@@ -342,7 +344,7 @@ export class Hud {
       if (!next) return '<div class="tt-title">Upgrade in progress</div>';
       const unlocks = BUILDABLE.filter((r) => getDef(ts.faction, r).tier === next.level).map((r) => getDef(ts.faction, r).name).join(', ');
       return `<div class="tt-title">Upgrade station to level ${next.level}</div>
-        <div class="tt-desc">Unlocks: ${unlocks}. Fleet cap ${STATION_LEVELS[next.level - 2].popCap} → ${next.popCap}. +20% station hull and +20% station firepower.</div>
+        <div class="tt-desc">Unlocks: ${unlocks}. Fleet cap ${STATION_LEVELS[next.level - 2].popCap} → ${next.popCap}. Builds ${next.bays} ships at once. +20% station hull and +20% station firepower.</div>
         <div class="tt-grid"><span>Cost</span><b>${next.upgradeCost}</b><span>Time</span><b>${next.upgradeTime}s</b></div>`;
     }
     if (key === 'maxlevel') return '<div class="tt-title">Station fully upgraded</div>';
