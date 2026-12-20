@@ -10,7 +10,9 @@ npm run models -- --preview /tmp/sheets      # also render Cycles preview sheets
 npm run models -- --blend /tmp/blends        # also save the .blend files to inspect
 ```
 
-Needs Blender 5.2+ on the `PATH` as `blender` (headless is fine) and Node 23+.
+Needs Blender 5.2+ on the `PATH` as `blender` (headless is fine) and Node 23+. A full
+rebuild takes about 20 seconds and is byte-for-byte reproducible (every mesh is put in a
+canonical vertex and face order before export), so an unchanged script gives no diff.
 
 | File | |
 |---|---|
@@ -21,6 +23,35 @@ Needs Blender 5.2+ on the `PATH` as `blender` (headless is fine) and Node 23+.
 | `covenant.py`, `khar.py` | One builder per role and faction. |
 | `textures.py` | Shared tiling detail textures (`public/models/tex/`). |
 | `preview.py` | Cycles preview sheet: 3/4 front, side, top and a close-up. |
+
+## Budgets
+
+`build_all.py` prints each ship's triangle count against its budget and the total
+download; `src/render/models.glb.test.ts` fails if a ship goes over.
+
+| Role | Budget | Covenant | Khar |
+|---|---|---|---|
+| Interceptor | 1,500 | 1,054 | 1,062 |
+| Bomber | 1,500 | 1,496 | 1,470 |
+| Corvette | 5,000 | 4,958 | 4,180 |
+| Frigate | 12,000 | 11,558 | 8,982 |
+| Cruiser | 25,000 | 14,302 | 12,124 |
+| Battleship | 35,000 | 18,954 | 14,220 |
+| Station | 45,000 | 12,598 | 8,634 |
+
+The GLBs total about 1.4 MiB and the shared textures (1024² albedo, normal and ORM JPEGs
+per faction) about 0.9 MiB. The Draco decoder is three's glTF build, bundled by Vite.
+
+## Adding or changing a ship
+
+1. Edit the builder in `covenant.py` or `khar.py` (or a shared part in `parts.py`).
+2. `npm run models -- --only covenant_cruiser --preview /tmp/sheets` and look at the sheet.
+3. `npx vitest run src/render/models.glb.test.ts` checks hardpoint positions, the
+   engine anchors, the material names, the size against `defs.ts` and the budget.
+4. Check it in game: `npm run dev`, and compare with `?procedural`.
+
+If a hardpoint offset changes in `defs.ts`, run `npm run models`: the builders read the
+offsets from `specs.json` and put the visuals there.
 
 ## What the game expects in each GLB
 
@@ -34,3 +65,5 @@ Needs Blender 5.2+ on the `PATH` as `blender` (headless is fine) and Node 23+.
 - Materials named `hull`, `accent`, `dark`, `team`, `glow` and `window`. The game
   replaces them with its own PBR materials, faction colours and shared textures, and
   recolours `team` from code.
+- Fighters and bombers have a single `hull` mesh and no hardpoints; the game draws all
+  craft of one type through one instanced batch, so keep them that way.

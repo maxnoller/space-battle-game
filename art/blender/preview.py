@@ -85,9 +85,9 @@ def sheet(root, spec, path):
     # 1. three-quarter front, from above starboard bow (starboard = -Y)
     shots.append(('persp', c + Vector((L * 0.62, -L * 0.62, L * 0.4)), c, 34))
     # 2. side elevation from starboard (orthographic)
-    shots.append(('ortho', c + Vector((0, -L * 3, 0)), c, L * 1.08))
+    shots.append(('ortho', c + Vector((0, -L * 3, 0)), c, max(size.x, size.z * W / H) * 1.08))
     # 3. top plan (orthographic)
-    shots.append(('ortho', c + Vector((0, 0, L * 3)), c, L * 1.08))
+    shots.append(('ortho', c + Vector((0, 0, L * 3)), c, max(size.x, size.y * W / H) * 1.08))
     # 4. close-up on the forward weapons / command area, low angle from port quarter
     hps = spec['hardpoints']
     if hps:

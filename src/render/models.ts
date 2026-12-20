@@ -416,6 +416,76 @@ function hardpointParts(hp: HardpointDef, scale: number): Part[] {
   return parts;
 }
 
+// ---------- instanced small craft ----------
+
+/** Every fighter or bomber of one GLB type, drawn as one InstancedMesh per template mesh (so a
+ * whole wing costs one draw call per material). Each craft keeps a mesh-less clone of the GLB
+ * hierarchy (its transform and engine sprites); update() copies those transforms in. */
+class CraftBatch {
+  private parts: { mesh: THREE.InstancedMesh; local: THREE.Matrix4; geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+  private capacity = 0;
+  readonly members = new Set<THREE.Object3D>();
+
+  constructor(
+    private scene: THREE.Object3D,
+    template: THREE.Object3D,
+  ) {
+    template.updateMatrixWorld(true);
+    const inv = template.matrixWorld.clone().invert();
+    template.traverse((o) => {
+      if (o instanceof THREE.Mesh)
+        this.parts.push({ mesh: null!, local: inv.clone().multiply(o.matrixWorld), geo: o.geometry, mat: o.material as THREE.Material });
+    });
+    this.grow(64);
+  }
+
+  private grow(n: number) {
+    this.capacity = n;
+    for (const p of this.parts) {
+      if (p.mesh) {
+        this.scene.remove(p.mesh);
+        p.mesh.dispose();
+      }
+      p.mesh = new THREE.InstancedMesh(p.geo, p.mat, n);
+      p.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      p.mesh.frustumCulled = false;
+      p.mesh.count = 0;
+      this.scene.add(p.mesh);
+    }
+  }
+
+  private static live(o: THREE.Object3D, scene: THREE.Object3D): 'gone' | 'hidden' | 'shown' {
+    let shown = true;
+    for (let c: THREE.Object3D | null = o; c; c = c.parent) {
+      if (c === scene) return shown ? 'shown' : 'hidden';
+      if (!c.visible) shown = false;
+    }
+    return 'gone';
+  }
+
+  update() {
+    if (this.members.size > this.capacity) this.grow(Math.max(this.capacity * 2, this.members.size));
+    let n = 0;
+    for (const r of this.members) {
+      const state = CraftBatch.live(r, this.scene);
+      if (state === 'gone') {
+        this.members.delete(r);
+        continue;
+      }
+      if (state === 'hidden') continue;
+      r.updateWorldMatrix(true, false);
+      for (const p of this.parts) p.mesh.setMatrixAt(n, _m4.multiplyMatrices(r.matrixWorld, p.local));
+      n++;
+    }
+    for (const p of this.parts) {
+      p.mesh.count = n;
+      p.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+
+const _m4 = new THREE.Matrix4();
+
 // ---------- factory ----------
 
 interface CachedModel {
@@ -432,6 +502,9 @@ export class ModelFactory {
   /** Instances built from a GLB (char() treats them differently). */
   private glbInstances = new WeakSet<ModelInstance>();
   private glowTex = makeGlowTexture();
+  /** Scene the instanced small-craft batches draw into (see attach()). */
+  private scene: THREE.Object3D | null = null;
+  private batches = new Map<string, CraftBatch>();
   private engineMats: Record<FactionId, THREE.SpriteMaterial>;
 
   constructor() {
@@ -505,6 +578,16 @@ export class ModelFactory {
     }
   }
 
+  /** Draw GLB fighters and bombers instanced into this scene (call updateBatches() every frame). */
+  attach(scene: THREE.Object3D) {
+    this.scene = scene;
+  }
+
+  /** Copy every small craft's transform into its instanced batch. Call before rendering. */
+  updateBatches() {
+    for (const b of this.batches.values()) b.update();
+  }
+
   /** Recolour the team markings (material 'team') of every GLB ship of a faction. */
   setTeamColor(f: FactionId, color: THREE.ColorRepresentation) {
     (this.glbMats[f].team as THREE.MeshStandardMaterial).color.set(color);
@@ -576,6 +659,18 @@ export class ModelFactory {
     const group = new THREE.Group();
     const root = src.root.clone(true);
     group.add(root);
+    if (this.scene && (def.cls === 'fighter' || def.cls === 'bomber')) {
+      // small craft come in squadrons: their meshes are drawn by a shared instanced batch
+      const key = def.faction + ':' + def.role;
+      let batch = this.batches.get(key);
+      if (!batch) this.batches.set(key, (batch = new CraftBatch(this.scene, src.root)));
+      const meshes: THREE.Object3D[] = [];
+      root.traverse((o) => {
+        if (o instanceof THREE.Mesh) meshes.push(o);
+      });
+      for (const m of meshes) m.removeFromParent();
+      batch.members.add(root);
+    }
     const hardpoints: (THREE.Object3D | null)[] = def.hardpoints.map(() => null);
     const engineNodes: { n: number; node: THREE.Object3D }[] = [];
     root.traverse((o) => {

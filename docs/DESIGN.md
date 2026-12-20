@@ -93,6 +93,18 @@ command tower, **station** = radial, symmetric about its vertical axis.
 - Emissives are kept for things that should bloom: engines, shield emitters, hangar
   light, running lights and windows.
 
+### The fourteen hulls
+
+| Role | Solar Covenant | Khar Ascendancy |
+|---|---|---|
+| Interceptor | **Lance**: chisel-nosed dart, cranked delta wings with slight anhedral, wingtip gun pods, canted twin fins | **Razorwing**: beaked dart between two forward-hooking sickle blades (starboard longer), hooded cockpit offset to port |
+| Bomber | **Hammer**: armoured cockpit hull behind a transverse "hammerhead" gun brow, two low ordnance pods on an anhedral wing, ventral torpedo | **Talon**: heavy faceted body whose two unequal mandible pods cradle a glowing plasma charge, short swept blades aft |
+| Corvette | **Sentinel**: slim belted hull, laser sponsons forward, two flak turrets on a low citadel, outboard engine nacelles on swept pylons | **Viper**: needle spine with a short forked beak, laser shoulders, one big starboard scythe and a small port blade |
+| Frigate | **Bastion**: belted naval hull with an undercut prow, two battery sponsons, missile block and shield dome on a stepped citadel, aft tower | **Scourge**: diamond spine with forked mandibles and a lit maw, battery shoulders, unequal crescent wings, hooded bridge to port |
+| Cruiser | **Aegis**: long belted hull, broadside sponsons, forward turret, a dorsal launch bay on a long citadel, tall aft tower, radiator wings | **Dread**: broad faceted spine between long mandibles, battery shoulders, maw-like launch slot, starboard blade fin, crescent wings |
+| Battleship | **Sovereign**: three stepped sponsons a side, spinal ion cannon on the forward deck, launch bay and fire-control tower on the citadel, two-tier command tower, twin square engine banks | **Leviathan**: hooked mandibles carrying the forward batteries, a lance cannon through the maw, shoulder batteries, wing-root flak, tall port tower, vast starboard scythe, two engine clusters |
+| Station | **Citadel**: octagonal hub with a shield crown and ventral spine, eight spokes to a broad armoured octagonal ring carrying the batteries, flak and launch bays | **Spire**: hexagonal spire with a caged shield core, four scythe arms swept like a pinwheel to the batteries, four hooked pod arms for flak and launch maws |
+
 ## 3. Unit roster
 
 | Role | Covenant | Khar | Strong vs | Weak vs | Tier |
@@ -223,9 +235,14 @@ VideoGamer review, and LucasForums archive threads.
 ## 6. Technical approach
 - **Stack**: TypeScript, Vite and Three.js (WebGL) with an UnrealBloom post pass.
   Runs in any modern browser, with no assets to download.
-- **All visuals are procedural**: ships are extruded 2D silhouettes plus
-  greebles, and the starfield, planet, asteroids and nebula are generated at
-  load time.
+- **Ships are built in Blender from scripts** (`art/blender/`, `npm run models`):
+  14 Draco-compressed GLBs (about 1.4 MiB) plus one shared tiling texture set per
+  faction (about 0.9 MiB), loaded at startup with progress in the main menu. Every
+  model falls back to the old procedural ship (extruded silhouette plus greebles)
+  if its GLB fails or is late; `?procedural` forces the fallback for comparison.
+  Fighters and bombers are drawn instanced, one draw call per material per type.
+- **The rest is procedural**: the starfield, planet, asteroids and nebula are
+  generated at load time.
 - **Simulation is separate from rendering** (`src/sim`). The sim runs on the
   XZ plane, emits events (fire, hit, explosion, message), and is unit-tested
   headless with Vitest.

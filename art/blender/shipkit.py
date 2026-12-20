@@ -159,6 +159,7 @@ class Ship:
             bmesh.ops.mirror(bm, geom=geom, axis='Y', merge_dist=0.0005)
         if recalc:
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm = _canonical(bm)
         self._n += 1
         name = f'{group}.{mat}.{self._n}'
         me = bpy.data.meshes.new(name)
@@ -172,6 +173,8 @@ class Ship:
         fr = [f for f in st if not f.filename.endswith('shipkit.py')][-1]
         inner = [f for f in st if f.filename.endswith('shipkit.py') and f.name not in ('_new',)]
         ob['src'] = f'{fr.name}:{fr.lineno}' + (f'>{inner[0].name}' if inner else '')
+        if bevel and (bevel[0] if isinstance(bevel, tuple) else bevel) < 0.005:
+            bevel = 0.0  # sub-pixel at any zoom: not worth the triangles
         if bevel:
             w, seg = bevel if isinstance(bevel, tuple) else (bevel, 1)
             mod = ob.modifiers.new('bevel', 'BEVEL')
@@ -281,10 +284,12 @@ class Ship:
         if faces:
             bmesh.ops.inset_individual(bm, faces=faces, thickness=inset, depth=-depth, use_even_offset=True)
 
-    def prism(self, pts, z0, z1, mat='hull', group='hull', bevel=0.0, mirror=False, surface=False, top_scale=1.0, plane='XY', offset=0.0):
+    def prism(self, pts, z0, z1, mat='hull', group='hull', bevel=0.0, mirror=False, surface=False, top_scale=1.0, plane='XY', offset=0.0,
+              rot=None, pivot=(0, 0, 0)):
         """Extrude a 2D polygon. plane 'XY': pts are (x, y), extruded along Z from z0 to z1.
         plane 'XZ': pts are (x, z), extruded along Y from z0 to z1 (side plate / fin).
-        top_scale shrinks the far cap toward its centroid (chamfered plinth)."""
+        top_scale shrinks the far cap toward its centroid (chamfered plinth).
+        rot (euler) turns the result about pivot (canted fins, drooped wings)."""
         bm = bmesh.new()
         def P(a, b, h):
             if plane == 'XY':
@@ -301,6 +306,9 @@ class Ship:
             j = (i + 1) % n
             bm.faces.new((lo[i], hi[i], hi[j], lo[j]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if rot:
+            pv = Vector(pivot)
+            bmesh.ops.transform(bm, matrix=Matrix.Translation(pv) @ _rot(rot) @ Matrix.Translation(-pv), verts=bm.verts)
         return self._new(bm, mat, group, bevel, mirror, surface)
 
     def lathe(self, profile, loc, axis='Z', mat='dark', group='hull', segs=16, bevel=0.0, mirror=False, surface=False, cap_start=True, cap_end=True, rot=None, scale=(1, 1)):
@@ -418,11 +426,12 @@ class Ship:
                 self._new(bm, mat, group, 0, mirror, False, recalc=False)
             x += step
 
-    def plate(self, x0, x1, z0, z1, sign=1, thick=0.08, mat='accent', group='hull', mirror=True, slant=0.0):
-        """Armour plate hugging the hull flank (projected by rays at both ends)."""
+    def plate(self, x0, x1, z0, z1, sign=1, thick=0.08, mat='accent', group='hull', mirror=True, slant=0.0, reach=200.0):
+        """Armour plate hugging the hull flank (projected by rays at both ends).
+        reach: start the rays this far out (to skip nacelles or sponsons outboard of the hull)."""
         pts = []
         for (x, z) in ((x0, z0), (x1 + slant, z0), (x1, z1), (x0 + slant, z1)):
-            loc, _ = self.ray((x, sign * 200, z), (0, -sign, 0))
+            loc, _ = self.ray((x, sign * reach, z), (0, -sign, 0))
             yy = loc.y if loc is not None else 0
             pts.append((x, yy, z))
         bm = bmesh.new()
@@ -477,6 +486,41 @@ class Ship:
             z = self.deck(x, y)
             fn(x, y, z)
             x += step
+
+    def mark(self, group='hull'):
+        """Marker for spin(): how many parts the group has now."""
+        return len(self.parts.get(group, []))
+
+    def spin(self, group, since, angle, pivot=(0, 0, 0), axis='Z'):
+        """Rotate the parts added to group after mark() about a vertical axis through pivot
+        (station modules and turrets facing outward)."""
+        pv = Vector(pivot)
+        M = Matrix.Translation(pv) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-pv)
+        for ob in self.parts.get(group, [])[since:]:
+            ob.data.transform(M)
+            if ob in self.surface:
+                self._bvh = None
+
+    def ring_windows(self, r, z, n, size=(0.3, 0.14), group='hull', mat='window', a0=0.0, skip=()):
+        """Windows around a body of revolution: n rays toward the vertical axis at height z."""
+        for k in range(n):
+            a = a0 + 2 * math.pi * k / n
+            if any(abs(math.atan2(math.sin(a - b), math.cos(a - b))) < w for (b, w) in skip):
+                continue
+            d = Vector((-math.cos(a), -math.sin(a), 0))
+            loc, nor = self.ray((math.cos(a) * r, math.sin(a) * r, z), d, r)
+            if loc is None or abs(nor.z) > 0.6:
+                continue
+            nn = nor.normalized()
+            M = Matrix.Translation(loc + nn * 0.015) @ _look(nn)
+            bm = bmesh.new()
+            ha, hb = size[0] / 2, size[1] / 2
+            vs = [bm.verts.new(M @ Vector(c)) for c in ((-ha, 0, -hb), (ha, 0, -hb), (ha, 0, hb), (-ha, 0, hb))]
+            f = bm.faces.new(vs)
+            f.normal_update()
+            if f.normal.dot(nn) < 0:
+                f.normal_flip()
+            self._new(bm, mat, group, 0, False, False, recalc=False)
 
     def hardpoint(self, i, kind):
         """Group name + pivot for hardpoint i, sitting on the topmost surface at its offset."""
@@ -602,6 +646,37 @@ def _look(n):
     z = y.cross(x).normalized()
     M = Matrix((x, y, z)).transposed().to_4x4()
     return M
+
+
+def _canonical(bm):
+    """Rebuild bm with vertices sorted by position and faces in a fixed order, so the output does
+    not depend on bmesh operators' internal (pointer-based) ordering: rebuilds are byte-identical."""
+    verts = list(bm.verts)
+    for i, v in enumerate(verts):
+        v.index = i
+
+    def key(v):
+        # position first; coincident vertices are told apart by their neighbourhood
+        return (round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5),
+                tuple(sorted((round(e.other_vert(v).co.x, 5), round(e.other_vert(v).co.y, 5), round(e.other_vert(v).co.z, 5))
+                             for e in v.link_edges)))
+    order = sorted(verts, key=key)
+    rank = {v.index: r for r, v in enumerate(order)}
+    faces = []
+    for f in bm.faces:
+        ids = [rank[v.index] for v in f.verts]
+        k = ids.index(min(ids))
+        faces.append(ids[k:] + ids[:k])
+    faces.sort()
+    nb = bmesh.new()
+    nv = [nb.verts.new(v.co) for v in order]
+    for ids in faces:
+        try:
+            nb.faces.new([nv[i] for i in ids])
+        except ValueError:
+            pass
+    bm.free()
+    return nb
 
 
 def _box_uv(bm, tile, pivot):

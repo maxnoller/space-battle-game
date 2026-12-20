@@ -43,18 +43,21 @@ Pick a faction (Solar Covenant or Khar Ascendancy) and an AI difficulty, then la
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Typecheck + production build into `dist/` |
 | `npm test` | Simulation tests, including full headless AI-vs-AI matches |
+| `npm run models` | Rebuild every ship model in Blender (see `art/blender/README.md`) |
 
 ## Layout
 
 ```
-docs/DESIGN.md      genre research, feature list, roster, balance notes
+docs/DESIGN.md      genre research, feature list, roster, ship design language, balance notes
+art/blender/        bpy scripts that build every ship model (npm run models)
+public/models/      generated ship GLBs, shared hull textures, manifest
 src/sim/            deterministic-friendly simulation (no rendering)
   defs.ts           units, weapons, hardpoints, abilities, factions
   world.ts          entities, economy, capture, fog of war, commands
   combat.ts         targeting, projectiles, shield/hardpoint damage
   movement.ts       steering: strafing fighters, orbiting corvettes, capital standoff
   ai.ts             skirmish AI (expansion, counter-building, waves, focus fire)
-src/render/         Three.js view: procedural ship models, effects, environment
+src/render/         Three.js view: GLB ship loading (procedural fallback), effects, environment
 src/input/          RTS camera + selection/command controls
 src/ui/             DOM HUD, 2D overlay (health bars, hardpoint markers), minimap
 src/audio.ts        WebAudio-synthesized sound effects

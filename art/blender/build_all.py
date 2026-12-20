@@ -10,6 +10,7 @@ Options:
   --no-textures                           skip regenerating the shared hull textures
 """
 import json
+import zlib
 import os
 import sys
 import time
@@ -96,7 +97,7 @@ def main():
         tset = 'cov' if f == 'covenant' else 'khar'
         tex = {k: os.path.join(TEX, f'{tset}_{k}.jpg') for k in ('albedo', 'normal', 'orm')}
         mats = shipkit.make_materials(f, {k: v for k, v in pal[f].items() if isinstance(v, int)}, tex)
-        ship = shipkit.Ship(key, spec, mats, seed=hash(key) & 0xffff)
+        ship = shipkit.Ship(key, spec, mats, seed=zlib.crc32(key.encode()) & 0xffff)
         opts = builders[key](ship) or {}
         root, tris = ship.finalize(opts.get('uv_tile', 4.0))
         path = os.path.join(OUT, f'{key}.glb')

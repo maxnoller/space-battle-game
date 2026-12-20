@@ -66,6 +66,7 @@ export class GameView {
     this.env = new Environment(world.map);
     this.scene.add(this.env.root, this.effects.root);
     this.models.setEnvironment(makeSpaceEnvironment(this.renderer, this.env.sun.position), 1.0);
+    this.models.attach(this.scene);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -297,6 +298,7 @@ export class GameView {
   }
 
   render() {
+    this.models.updateBatches();
     this.composer.render();
   }
 

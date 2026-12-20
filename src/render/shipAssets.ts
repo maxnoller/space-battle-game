@@ -3,7 +3,7 @@
 // still loading when the timeout hits, falls back to the procedural models in models.ts.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { DRACOLoader, DRACO_GLTF_CONFIG } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { FactionId, Role } from '../sim/defs';
 
 export interface LoadProgress {
@@ -64,7 +64,8 @@ export function loadShipAssets(onProgress?: (p: LoadProgress) => void, timeoutMs
       report();
       return state;
     }
-    const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+    // the glTF-only Draco decoder that ships with three; Vite bundles it as hashed assets
+    const draco = new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG);
     const gltf = new GLTFLoader().setDRACOLoader(draco);
     const texLoader = new THREE.TextureLoader();
     const factions = Object.keys(manifest.textures) as FactionId[];
