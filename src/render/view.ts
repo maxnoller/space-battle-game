@@ -9,6 +9,7 @@ import type { GameEvent, World } from '../sim/world';
 import { Effects } from './effects';
 import { Environment } from './environment';
 import { ModelFactory, type ModelInstance } from './models';
+import { makeSpaceEnvironment } from './envmap';
 
 interface UnitView {
   unit: Unit;
@@ -64,6 +65,7 @@ export class GameView {
     this.scene.background = new THREE.Color(0x020308);
     this.env = new Environment(world.map);
     this.scene.add(this.env.root, this.effects.root);
+    this.models.setEnvironment(makeSpaceEnvironment(this.renderer, this.env.sun.position), 1.0);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));

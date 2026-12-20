@@ -13,6 +13,7 @@ import { Minimap } from './ui/minimap';
 import { Hud } from './ui/hud';
 import { CinematicDirector, Letterbox } from './render/cinematic';
 import { MainMenu } from './menu/menu';
+import { loadShipAssets, shipLoadState } from './render/shipAssets';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -226,9 +227,31 @@ const sfx = new Sfx();
 let game: Game | null = null;
 const settings: Settings = { faction: 'covenant', difficulty: 'normal' };
 const menu = new MainMenu(settings, sfx, () => start());
+let launchPending = false;
+
+// Blender-built ship models: load in the background while the menu runs; once they are in,
+// the menu's backdrop battle is rebuilt with them. Anything missing stays procedural.
+// (?procedural forces the old in-code models, for comparison)
+const assets = new URLSearchParams(location.search).has('procedural')
+  ? Promise.resolve(shipLoadState())
+  : loadShipAssets((p) => menu.setLoad(p, launchPending));
+assets.then(() => {
+  if (!launchPending) menu.refreshBackdrop();
+});
 
 function start() {
-  sfx.init();
+  sfx.init(); // inside the click's user gesture, so audio can start
+  if (!shipLoadState().done && !new URLSearchParams(location.search).has('procedural')) {
+    // never start a match with a half-loaded model set; loadShipAssets has its own timeout
+    if (launchPending) return;
+    launchPending = true;
+    menu.setLoad(shipLoadState(), true);
+    assets.then(() => {
+      launchPending = false;
+      start();
+    });
+    return;
+  }
   resetListeners();
   game?.destroy();
   menu.hide();

@@ -8,6 +8,7 @@ import { FACTIONS as FACTION_DEFS, type FactionId } from '../sim/defs';
 import type { Difficulty } from '../sim/world';
 import { CinematicDirector } from '../render/cinematic';
 import { MenuBackdrop, type DriverFactory } from './backdrop';
+import type { LoadProgress } from '../render/shipAssets';
 
 export interface MenuSettings {
   faction: FactionId;
@@ -73,8 +74,47 @@ export class MainMenu {
     this.backdrop?.setDriver(f);
   }
 
+  /** Ship model loading readout (bottom of the left column). */
+  setLoad(p: LoadProgress, launching = false) {
+    this.load = p;
+    this.launching = launching;
+    this.renderLoad();
+  }
+
+  private load: LoadProgress | null = null;
+  private launching = false;
+
+  private renderLoad() {
+    const el = this.root.querySelector<HTMLElement>('.m-load');
+    const p = this.load;
+    if (!el || !p) return;
+    const n = p.loaded + p.failed;
+    const frac = p.total ? n / p.total : p.done ? 1 : 0;
+    let text: string;
+    if (!p.done) text = `${this.launching ? 'Launching once fleet models load' : 'Loading fleet models'} · ${n}/${p.total || '…'}`;
+    else if (!p.total || p.loaded === 0) text = 'Procedural fleet models';
+    else if (p.failed || p.loaded + p.failed < p.total) text = `Fleet models ready · ${p.loaded}/${p.total} (rest procedural)`;
+    else text = 'Fleet models ready';
+    el.querySelector('span')!.textContent = text;
+    el.querySelector<HTMLElement>('i')!.style.width = `${Math.round(frac * 100)}%`;
+    el.classList.toggle('done', p.done);
+  }
+
+  /** Rebuild the live backdrop battle (e.g. once the GLB models have loaded). */
+  refreshBackdrop() {
+    if (this.root.classList.contains('hidden') || !this.backdrop) return;
+    this.startBackdrop();
+  }
+
   show() {
     this.root.classList.remove('hidden');
+    this.startBackdrop();
+    this.render();
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
+  private startBackdrop() {
     const old = $('gl');
     const canvas = document.createElement('canvas');
     canvas.id = 'gl';
@@ -82,9 +122,6 @@ export class MainMenu {
     this.backdrop?.destroy();
     this.backdrop = new MenuBackdrop(canvas, this.driverFactory, ['covenant', 'khar']);
     if (import.meta.env.DEV) (window as unknown as { __menu: MenuBackdrop }).__menu = this.backdrop;
-    this.render();
-    cancelAnimationFrame(this.raf);
-    this.raf = requestAnimationFrame(this.tick);
   }
 
   hide() {
@@ -109,9 +146,11 @@ export class MainMenu {
           ${PAGES.map((p, i) => `<button data-page="${p.id}"><em>0${i + 1}</em><span>${p.name}</span></button>`).join('')}
         </nav>
       </div>
+      <div class="m-load"><span></span><b><i></i></b></div>
       <section class="m-panel hidden"><div class="m-panel-in"></div></section>
       <div class="m-caption"><span class="m-cap-tag">VISUAL</span><span class="m-cap-text"></span></div>`;
     this.wire();
+    this.renderLoad();
   }
 
   private panelHTML(p: Page): string {

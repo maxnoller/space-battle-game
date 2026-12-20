@@ -1,0 +1,18 @@
+{
+ "models": [
+  "covenant_frigate",
+  "khar_frigate"
+ ],
+ "textures": {
+  "covenant": {
+   "albedo": "tex/cov_albedo.jpg",
+   "normal": "tex/cov_normal.jpg",
+   "orm": "tex/cov_orm.jpg"
+  },
+  "khar": {
+   "albedo": "tex/khar_albedo.jpg",
+   "normal": "tex/khar_normal.jpg",
+   "orm": "tex/khar_orm.jpg"
+  }
+ }
+}

@@ -45,6 +45,54 @@ first build includes each one.
 
 Both factions have the same roles, with different stats and models.
 
+## 2a. Ship design language
+
+The ship models are built in Blender from committed scripts (`art/blender/`, see
+section 6). Every role has its own silhouette in each faction, so a fleet reads at RTS
+zoom: **fighter** = small dart, **bomber** = wider, heavier twin-pod craft,
+**corvette** = slim fast escort, **frigate** = mid-size hull with two battery
+sponsons, **cruiser** = long hull with a visible launch bay and broadside turrets,
+**battleship** = the largest hull, four heavy turrets, a spinal ion cannon and a tall
+command tower, **station** = radial, symmetric about its vertical axis.
+
+### Solar Covenant: "the Line"
+- **Silhouette:** long, parallel-sided keel hulls. A blunt prow under a heavy brow with
+  an undercut, raked lower bow (never a pointed wedge). A stepped citadel rises along
+  the spine to one aft command tower. Always bilaterally symmetric.
+- **Shape language:** rectangles and chamfered octagons, 45° chamfers, stacked armour
+  belts, horizontal bands. Even fighters have flat chisel noses.
+- **Materials:** ceramic grey-white armour (`hull`), steel-blue secondary plates
+  (`accent`), gunmetal machinery (`dark`), bright blue belt-line stripes (`team`),
+  cyan engines and shield emitters (`glow`), warm white windows in tidy rows (`window`).
+- **Details:** a protruding armour belt along each flank carrying the team stripe,
+  inset panel seams, round turret barbettes with faceted gunhouses, vertical-launch
+  missile blocks, polished shield domes with glowing collars and vanes, square engine
+  banks with round bells, masts and radiator wings.
+
+### Khar Ascendancy: "the Brood"
+- **Silhouette:** forked mandible prows that hook inward, faceted diamond-section
+  spines with the mass aft, crescent blade wings swept back. Deliberately
+  **asymmetric**: one wing is always longer, the bridge is offset to port and a blade
+  fin rises to starboard.
+- **Shape language:** triangles, hooks, curved blades, overlapping scale plates, ribs.
+- **Materials:** weathered bronze hull with rust streaking (`hull`, more metallic and
+  rougher than the Covenant's), oxblood armour scales (`accent`), blackened iron ribs
+  and machinery (`dark`), crimson markings (`team`), orange-red engines and a glowing
+  maw (`glow`), sparse amber slit windows (`window`).
+- **Details:** exposed ribs over the flanks, leading-edge scale bands on the wings,
+  claw-footed wedge turrets with forked muzzles, raked missile pods, a caged glowing
+  shield core, hooded raptor-skull bridges, clustered flared engine nozzles.
+
+### Rules shared by both factions
+- Models match each unit's `length` and `radius` from `src/sim/defs.ts`, and every
+  hardpoint's visual sits exactly on its `offset` (turret, missile block, shield
+  generator, engine block or hangar bay).
+- One shared, tiling detail texture set per faction (panel seams, hatches, vents and
+  rivets as a normal map, plus albedo and roughness variation). Nothing is painted per
+  ship, so the whole fleet costs about 1 MB of textures.
+- Emissives are kept for things that should bloom: engines, shield emitters, hangar
+  light, running lights and windows.
+
 ## 3. Unit roster
 
 | Role | Covenant | Khar | Strong vs | Weak vs | Tier |

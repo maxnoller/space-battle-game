@@ -1,0 +1,12 @@
+{
+ "covenant_frigate": {
+  "triangles": 11558,
+  "budget": 12000,
+  "bytes": 129852
+ },
+ "khar_frigate": {
+  "triangles": 8814,
+  "budget": 12000,
+  "bytes": 124840
+ }
+}

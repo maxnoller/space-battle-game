@@ -1,0 +1,942 @@
+{
+ "covenant_interceptor": {
+  "faction": "covenant",
+  "role": "interceptor",
+  "name": "Lance Interceptors",
+  "length": 4,
+  "radius": 3,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "covenant_bomber": {
+  "faction": "covenant",
+  "role": "bomber",
+  "name": "Hammer Bombers",
+  "length": 5,
+  "radius": 3.5,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "covenant_corvette": {
+  "faction": "covenant",
+  "role": "corvette",
+  "name": "Sentinel Corvette",
+  "length": 16,
+  "radius": 8,
+  "hardpoints": [],
+  "mounts": [
+   {
+    "kind": "laser",
+    "mount": [
+     4,
+     -2
+    ]
+   },
+   {
+    "kind": "laser",
+    "mount": [
+     4,
+     2
+    ]
+   },
+   {
+    "kind": "flak",
+    "mount": [
+     -2,
+     0
+    ]
+   },
+   {
+    "kind": "flak",
+    "mount": [
+     2,
+     0
+    ]
+   }
+  ]
+ },
+ "covenant_frigate": {
+  "faction": "covenant",
+  "role": "frigate",
+  "name": "Bastion Frigate",
+  "length": 34,
+  "radius": 16,
+  "hardpoints": [
+   {
+    "name": "Laser Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     8,
+     -5
+    ],
+    "weapons": [
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     8,
+     5
+    ],
+    "weapons": [
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Missile Rack",
+    "kind": "weapon",
+    "offset": [
+     -1,
+     0
+    ],
+    "weapons": [
+     "missile",
+     "missile"
+    ]
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -7,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines",
+    "kind": "engine",
+    "offset": [
+     -15,
+     0
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "covenant_cruiser": {
+  "faction": "covenant",
+  "role": "cruiser",
+  "name": "Aegis Cruiser",
+  "length": 70,
+  "radius": 32,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     12,
+     -9
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     12,
+     9
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Fore)",
+    "kind": "weapon",
+    "offset": [
+     28,
+     0
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Aft)",
+    "kind": "weapon",
+    "offset": [
+     -12,
+     0
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "flak"
+    ]
+   },
+   {
+    "name": "Hangar",
+    "kind": "hangar",
+    "offset": [
+     0,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -20,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines",
+    "kind": "engine",
+    "offset": [
+     -33,
+     0
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "covenant_battleship": {
+  "faction": "covenant",
+  "role": "battleship",
+  "name": "Sovereign Battleship",
+  "length": 110,
+  "radius": 50,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery I",
+    "kind": "weapon",
+    "offset": [
+     30,
+     -12
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery II",
+    "kind": "weapon",
+    "offset": [
+     30,
+     12
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery III",
+    "kind": "weapon",
+    "offset": [
+     0,
+     -16
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery IV",
+    "kind": "weapon",
+    "offset": [
+     0,
+     16
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Ion Cannon",
+    "kind": "weapon",
+    "offset": [
+     48,
+     0
+    ],
+    "weapons": [
+     "ion"
+    ]
+   },
+   {
+    "name": "Flak Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     -22,
+     -14
+    ],
+    "weapons": [
+     "flak",
+     "flak",
+     "laser"
+    ]
+   },
+   {
+    "name": "Flak Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     -22,
+     14
+    ],
+    "weapons": [
+     "flak",
+     "flak",
+     "laser"
+    ]
+   },
+   {
+    "name": "Hangar",
+    "kind": "hangar",
+    "offset": [
+     12,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -30,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines (Port)",
+    "kind": "engine",
+    "offset": [
+     -52,
+     -10
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines (Starboard)",
+    "kind": "engine",
+    "offset": [
+     -52,
+     10
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "covenant_station": {
+  "faction": "covenant",
+  "role": "station",
+  "name": "Citadel Station",
+  "length": 120,
+  "radius": 60,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery (North)",
+    "kind": "weapon",
+    "offset": [
+     44,
+     0
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery (South)",
+    "kind": "weapon",
+    "offset": [
+     -44,
+     0
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Laser Battery (East)",
+    "kind": "weapon",
+    "offset": [
+     0,
+     44
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (West)",
+    "kind": "weapon",
+    "offset": [
+     0,
+     -44
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Flak Array I",
+    "kind": "weapon",
+    "offset": [
+     30,
+     30
+    ],
+    "weapons": [
+     "flak",
+     "flak"
+    ]
+   },
+   {
+    "name": "Flak Array II",
+    "kind": "weapon",
+    "offset": [
+     -30,
+     -30
+    ],
+    "weapons": [
+     "flak",
+     "flak"
+    ]
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     0,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Hangar I",
+    "kind": "hangar",
+    "offset": [
+     30,
+     -30
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Hangar II",
+    "kind": "hangar",
+    "offset": [
+     -30,
+     30
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "covenant_mine": {
+  "faction": "covenant",
+  "role": "mine",
+  "name": "Extractor Platform",
+  "length": 26,
+  "radius": 14,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "khar_interceptor": {
+  "faction": "khar",
+  "role": "interceptor",
+  "name": "Razorwing Interceptors",
+  "length": 4,
+  "radius": 3,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "khar_bomber": {
+  "faction": "khar",
+  "role": "bomber",
+  "name": "Talon Bombers",
+  "length": 5,
+  "radius": 3.5,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "khar_corvette": {
+  "faction": "khar",
+  "role": "corvette",
+  "name": "Viper Corvette",
+  "length": 16,
+  "radius": 8,
+  "hardpoints": [],
+  "mounts": [
+   {
+    "kind": "laser",
+    "mount": [
+     4,
+     -2
+    ]
+   },
+   {
+    "kind": "laser",
+    "mount": [
+     4,
+     2
+    ]
+   },
+   {
+    "kind": "flak",
+    "mount": [
+     -2,
+     0
+    ]
+   },
+   {
+    "kind": "flak",
+    "mount": [
+     2,
+     0
+    ]
+   }
+  ]
+ },
+ "khar_frigate": {
+  "faction": "khar",
+  "role": "frigate",
+  "name": "Scourge Frigate",
+  "length": 34,
+  "radius": 16,
+  "hardpoints": [
+   {
+    "name": "Laser Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     8,
+     -5
+    ],
+    "weapons": [
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     8,
+     5
+    ],
+    "weapons": [
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Missile Rack",
+    "kind": "weapon",
+    "offset": [
+     -1,
+     0
+    ],
+    "weapons": [
+     "missile",
+     "missile"
+    ]
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -7,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines",
+    "kind": "engine",
+    "offset": [
+     -15,
+     0
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "khar_cruiser": {
+  "faction": "khar",
+  "role": "cruiser",
+  "name": "Dread Cruiser",
+  "length": 70,
+  "radius": 32,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     12,
+     -9
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     12,
+     9
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Fore)",
+    "kind": "weapon",
+    "offset": [
+     28,
+     0
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (Aft)",
+    "kind": "weapon",
+    "offset": [
+     -12,
+     0
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "flak"
+    ]
+   },
+   {
+    "name": "Hangar",
+    "kind": "hangar",
+    "offset": [
+     0,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -20,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines",
+    "kind": "engine",
+    "offset": [
+     -33,
+     0
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "khar_battleship": {
+  "faction": "khar",
+  "role": "battleship",
+  "name": "Leviathan Battleship",
+  "length": 110,
+  "radius": 50,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery I",
+    "kind": "weapon",
+    "offset": [
+     30,
+     -12
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery II",
+    "kind": "weapon",
+    "offset": [
+     30,
+     12
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery III",
+    "kind": "weapon",
+    "offset": [
+     0,
+     -16
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery IV",
+    "kind": "weapon",
+    "offset": [
+     0,
+     16
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Ion Cannon",
+    "kind": "weapon",
+    "offset": [
+     48,
+     0
+    ],
+    "weapons": [
+     "ion"
+    ]
+   },
+   {
+    "name": "Flak Battery (Port)",
+    "kind": "weapon",
+    "offset": [
+     -22,
+     -14
+    ],
+    "weapons": [
+     "flak",
+     "flak",
+     "laser"
+    ]
+   },
+   {
+    "name": "Flak Battery (Starboard)",
+    "kind": "weapon",
+    "offset": [
+     -22,
+     14
+    ],
+    "weapons": [
+     "flak",
+     "flak",
+     "laser"
+    ]
+   },
+   {
+    "name": "Hangar",
+    "kind": "hangar",
+    "offset": [
+     12,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     -30,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines (Port)",
+    "kind": "engine",
+    "offset": [
+     -52,
+     -10
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Engines (Starboard)",
+    "kind": "engine",
+    "offset": [
+     -52,
+     10
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "khar_station": {
+  "faction": "khar",
+  "role": "station",
+  "name": "Spire Station",
+  "length": 120,
+  "radius": 60,
+  "hardpoints": [
+   {
+    "name": "Heavy Battery (North)",
+    "kind": "weapon",
+    "offset": [
+     44,
+     0
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Heavy Battery (South)",
+    "kind": "weapon",
+    "offset": [
+     -44,
+     0
+    ],
+    "weapons": [
+     "heavyLaser",
+     "heavyLaser"
+    ]
+   },
+   {
+    "name": "Laser Battery (East)",
+    "kind": "weapon",
+    "offset": [
+     0,
+     44
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Laser Battery (West)",
+    "kind": "weapon",
+    "offset": [
+     0,
+     -44
+    ],
+    "weapons": [
+     "laser",
+     "laser",
+     "laser"
+    ]
+   },
+   {
+    "name": "Flak Array I",
+    "kind": "weapon",
+    "offset": [
+     30,
+     30
+    ],
+    "weapons": [
+     "flak",
+     "flak"
+    ]
+   },
+   {
+    "name": "Flak Array II",
+    "kind": "weapon",
+    "offset": [
+     -30,
+     -30
+    ],
+    "weapons": [
+     "flak",
+     "flak"
+    ]
+   },
+   {
+    "name": "Shield Generator",
+    "kind": "shield",
+    "offset": [
+     0,
+     0
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Hangar I",
+    "kind": "hangar",
+    "offset": [
+     30,
+     -30
+    ],
+    "weapons": []
+   },
+   {
+    "name": "Hangar II",
+    "kind": "hangar",
+    "offset": [
+     -30,
+     30
+    ],
+    "weapons": []
+   }
+  ],
+  "mounts": []
+ },
+ "khar_mine": {
+  "faction": "khar",
+  "role": "mine",
+  "name": "Extractor Platform",
+  "length": 26,
+  "radius": 14,
+  "hardpoints": [],
+  "mounts": []
+ },
+ "_palettes": {
+  "covenant": {
+   "hull": 10134448,
+   "accent": 3428474,
+   "dark": 3883858,
+   "team": 3112928,
+   "glow": 7327999,
+   "laser": 7333119,
+   "heavy": 10481919,
+   "window": 16773324,
+   "ui": "#5cc8ff"
+  },
+  "khar": {
+   "hull": 10120266,
+   "accent": 9315360,
+   "dark": 3024419,
+   "team": 12595230,
+   "glow": 16738874,
+   "laser": 16734770,
+   "heavy": 16752704,
+   "window": 16756848,
+   "ui": "#ff6a3a"
+  }
+ }
+}
