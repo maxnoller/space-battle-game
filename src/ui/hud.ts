@@ -5,17 +5,11 @@ import { ABILITY_KEYS, selectionAbilities, type Controls } from '../input/contro
 import type { Sfx } from '../audio';
 import type { CameraController } from '../input/camera';
 import { on } from '../input/lifecycle';
+import { COUNTERS, ICONS } from './icons';
+import { getSchematic } from './schematic';
+import type * as THREE from 'three';
 
-export const ICONS: Record<Role, string> = {
-  interceptor: 'M34 20 L14 14 L8 5 L5 5 L9 16 L5 20 L9 24 L5 35 L8 35 L14 26 Z',
-  bomber: 'M33 20 L21 15 L15 5 L8 5 L10 15 L5 20 L10 25 L8 35 L15 35 L21 25 Z',
-  corvette: 'M37 20 L27 16 L8 15 L6 12 L3 12 L3 28 L6 28 L8 25 L27 24 Z',
-  frigate: 'M37 20 L29 14 L7 13 L3 16 L3 24 L7 27 L29 26 Z M10 17 h6 v6 h-6 Z',
-  cruiser: 'M38 20 L31 13 L24 11 L5 11 L2 15 L2 25 L5 29 L24 29 L31 27 Z M8 16 h7 v8 h-7 Z',
-  battleship: 'M39 20 L33 11 L26 8 L5 8 L1 13 L1 27 L5 32 L26 32 L33 29 Z M6 15 h9 v10 h-9 Z M20 17 h6 v6 h-6 Z',
-  station: 'M20 4 A16 16 0 1 0 20.01 4 Z M20 11 A9 9 0 1 1 19.99 11 Z',
-  mine: 'M20 6 L32 13 L32 27 L20 34 L8 27 L8 13 Z',
-};
+export { ICONS };
 
 const MATCHUPS: Record<string, [string, string]> = {
   interceptor: ['Bombers, fighters', 'Corvettes, flak'],
@@ -26,12 +20,21 @@ const MATCHUPS: Record<string, [string, string]> = {
   battleship: ['Capitals, frigates', 'Bomber swarms'],
 };
 
+const SCH_W = 210;
+const svg = (d: string) => `<svg class="gl" viewBox="0 0 16 16"><path d="${d}" fill-rule="evenodd"/></svg>`;
+const GLYPH = {
+  shield: svg('M8 1 L14 3.5 V8 C14 11.5 11.4 14 8 15 C4.6 14 2 11.5 2 8 V3.5 Z'),
+  noShield: svg('M8 1 L14 3.5 V8 C14 11.5 11.4 14 8 15 C4.6 14 2 11.5 2 8 V3.5 Z M3 2 L13.5 14.5 L12.5 15.3 L2 2.8 Z'),
+  hull: svg('M2 4 L8 1 L14 4 V12 L8 15 L2 12 Z M5 5.5 V10.5 L8 12 L11 10.5 V5.5 L8 4 Z'),
+  up: svg('M8 3 L14 10 H10 V13 H6 V10 H2 Z'),
+  down: svg('M8 13 L14 6 H10 V3 H6 V6 H2 Z'),
+  target: svg('M7 1 H9 V4.1 A4 4 0 0 1 11.9 7 H15 V9 H11.9 A4 4 0 0 1 9 11.9 V15 H7 V11.9 A4 4 0 0 1 4.1 9 H1 V7 H4.1 A4 4 0 0 1 7 4.1 Z M8 6 A2 2 0 1 0 8.01 6 Z'),
+  move: svg('M2 7 H10 V3.5 L15 8 L10 12.5 V9 H2 Z'),
+};
+const HP_LETTER: Record<string, string> = { weapon: 'W', shield: 'S', engine: 'E', hangar: 'H' };
+
 function icon(role: Role, cls = ''): string {
   return `<svg class="ico ${cls}" viewBox="0 0 40 40"><path d="${ICONS[role]}" fill-rule="evenodd"/></svg>`;
-}
-
-function bar(f: number, cls: string): string {
-  return `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, f * 100)).toFixed(1)}%"></i></div>`;
 }
 
 function fmtTime(t: number): string {
@@ -57,6 +60,7 @@ export class Hud {
     private ctl: Controls,
     sfx: Sfx,
     cam: CameraController,
+    private renderer: THREE.WebGLRenderer | null = null,
   ) {
     $('hud').classList.remove('hidden');
     $('buildGrid').onclick = (e) => {
@@ -214,10 +218,7 @@ export class Hud {
     const el = $('selection');
     if (!sel.length) {
       setHTML(el, `<div class="sel-empty">
-        <div class="hint-title">No ships selected</div>
-        <div>Left-click or drag to select. Right-click to move or attack.</div>
-        <div>Hover an enemy capital ship, then right-click one of its <b>hardpoints</b> to target it.</div>
-        <div><kbd>Tab</kbd> show all hardpoints &nbsp; <kbd>F</kbd> attack-move &nbsp; <kbd>H</kbd> stop</div></div>`);
+        <span><kbd>LMB</kbd> select</span><span><kbd>RMB</kbd> move / attack</span><span><kbd>F</kbd> attack-move</span><span><kbd>Tab</kbd> hardpoints</span></div>`);
       return;
     }
     // collapse squads into one entry
@@ -237,52 +238,132 @@ export class Hud {
   }
 
   private singleHTML(u: Unit, sel: Unit[]): string {
-    const P = this.world.player;
+    const w = this.world;
+    const P = w.player;
     const enemy = u.team !== P;
     const squad = u.squad ? sel.filter((m) => m.squad === u.squad) : [u];
     const hull = squad.reduce((a, m) => a + m.hull, 0);
     const maxHull = u.def.hull * squad.length;
-    const status: string[] = [];
-    if (u.inNebula) status.push('<span class="chip bad">In nebula: shields down</span>');
-    if (u.inAsteroids && !u.threadsAsteroids) status.push('<span class="chip bad">Asteroid impacts</span>');
-    if (u.inAsteroids && u.threadsAsteroids) status.push('<span class="chip good">Asteroid cover</span>');
-    if (u.effects.tractored > 0) status.push('<span class="chip bad">Tractor locked</span>');
-    if (u.effects.ionized > 0) status.push('<span class="chip bad">Ionized</span>');
-    if (u.hasHardpoints && !u.hardpointAlive('engine')) status.push('<span class="chip bad">Engines disabled</span>');
-    if (u.hasHardpoints && !u.hardpointAlive('shield')) status.push('<span class="chip bad">Shield generator lost</span>');
-    if (u.effects.boost > 0) status.push('<span class="chip good">Engine boost</span>');
-    if (u.effects.powerWeapons > 0) status.push('<span class="chip good">Power to weapons</span>');
-    if (u.effects.powerShields > 0) status.push('<span class="chip good">Power to shields</span>');
-    if (u.effects.barrage > 0) status.push('<span class="chip good">Torpedo barrage</span>');
-    if (u.role === 'station') status.push(`<span class="chip">Level ${u.level}</span><span class="chip">Right-click: set rally point</span>`);
-    let hp = '';
-    if (u.hasHardpoints) {
-      hp = '<div class="hps">' + u.hardpoints.map((h) => {
-        const f = h.hp / h.maxHp;
-        return `<div class="hp ${h.alive ? '' : 'dead'}" title="${h.def.name}"><span class="k k-${h.def.kind}">${h.def.kind[0].toUpperCase()}</span><span class="n">${h.def.name.replace(/\s*\(.*\)/, '')}</span>${bar(f, f > 0.6 ? 'g' : f > 0.3 ? 'y' : 'r')}</div>`;
-      }).join('') + '</div>';
+    const hullF = hull / maxHull;
+    const tone = (f: number) => (f > 0.6 ? 'g' : f > 0.3 ? 'y' : 'r');
+    const hit = squad.some((m) => w.time - m.lastDamaged < 0.6);
+    const num = (n: number) => Math.round(n).toLocaleString();
+
+    // ---- schematic: real silhouette, shield ring, hardpoints where they sit on the hull
+    const sch = getSchematic(this.renderer, u.def);
+    const shF = u.maxShields > 0 ? u.shields / u.maxShields : 0;
+    const shieldsOff = u.maxShields > 0 && (u.inNebula || u.effects.ionized > 0 || !u.hardpointAlive('shield'));
+    const R = (7.5 * 2 * sch.hx) / SCH_W;
+    let ov = '';
+    if (u.maxShields > 0) {
+      const round = sch.wid > sch.len * 0.75;
+      let rx = sch.len * 1.12 + R;
+      let ry = round ? rx : Math.max(sch.wid * 1.45, rx * 0.32) + R * 0.5;
+      // keep the ring inside the frame
+      const k = Math.min(1, (sch.hx - R * 0.4) / rx, (sch.hz - R * 0.4) / ry);
+      rx *= k;
+      ry *= k;
+      ov += `<ellipse class="shb" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/>
+        <ellipse class="shr ${shieldsOff ? 'off' : ''}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" pathLength="100" stroke-dasharray="${(shF * 100).toFixed(1)} 100" style="stroke-width:${(R * 0.32).toFixed(2)}"/>`;
     }
-    return `<div class="single ${enemy ? 'enemy' : ''}">
-      <div class="head" data-focus="1">${icon(u.role, 'big')}<div><div class="name">${enemy ? 'Enemy ' : ''}${u.def.name}${u.squad ? ` <small>×${squad.length}</small>` : ''}</div>
-      <div class="desc">${u.def.description}</div></div></div>
-      <div class="bars">
-        ${u.maxShields > 0 ? `<label>Shields <b>${Math.ceil(u.shields)} / ${u.maxShields}</b></label>${bar(u.shields / u.maxShields, 's')}` : ''}
-        <label>Hull <b>${Math.ceil(hull)} / ${Math.round(maxHull)}</b></label>${bar(hull / maxHull, hull / maxHull > 0.6 ? 'g' : hull / maxHull > 0.3 ? 'y' : 'r')}
-      </div>
-      <div class="chips">${status.join('')}</div>${hp}</div>`;
+    u.hardpoints.forEach((h, i) => {
+      const [fx, fz] = h.def.offset;
+      const tgt = !enemy ? false : [...this.ctl.selected].some((s) => s.order.type === 'attack' && s.order.targetId === u.id && s.order.hardpoint === i);
+      const name = h.def.name;
+      if (!h.alive) {
+        const d = R * 0.45;
+        ov += `<g class="hpm dead" transform="translate(${fx} ${fz})"><title>${name}: destroyed</title><circle r="${R}"/>
+          <path d="M${-d} ${-d}L${d} ${d}M${d} ${-d}L${-d} ${d}" style="stroke-width:${(R * 0.2).toFixed(2)}"/></g>`;
+        return;
+      }
+      const f = h.hp / h.maxHp;
+      ov += `<g class="hpm ${tone(f)} ${tgt ? 'tgt' : ''}" transform="translate(${fx} ${fz})"><title>${name}: ${Math.round(f * 100)}%</title>
+        <circle class="bg" r="${R}"/><circle class="arc" r="${R}" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100" transform="rotate(-90)" style="stroke-width:${(R * 0.26).toFixed(2)}"/>
+        <text style="font-size:${(R * 1.15).toFixed(2)}px">${HP_LETTER[h.def.kind]}</text></g>`;
+    });
+    const schematic = `<div class="sch ${hit ? 'hit' : ''}" data-focus="1" title="${u.def.description}${u.role === 'station' && !enemy ? ' Right-click the map to set a rally point.' : ''}">
+      <div class="sch-hull ${sch.cls} ${tone(hullF)}"></div>
+      <svg viewBox="${-sch.hx} ${-sch.hz} ${2 * sch.hx} ${2 * sch.hz}" preserveAspectRatio="none">${ov}</svg>
+      ${u.squad ? `<span class="sch-n">×${squad.length}</span>` : ''}</div>`;
+
+    // ---- shields / hull: bars only, exact values on hover
+    let shIcon = '';
+    if (u.maxShields > 0) {
+      const why = !u.hardpointAlive('shield') ? 'Shield generator destroyed' : u.inNebula ? 'Nebula: shields down' : u.effects.ionized > 0 ? 'Ionized: shields blocked' : u.effects.powerWeapons > 0 ? 'Power diverted to weapons' : '';
+      if (why) shIcon = `<span class="mi bad" title="${why}">${GLYPH.noShield}</span>`;
+      else if (u.shields < u.maxShields - 0.5) shIcon = `<span class="mi up" title="Recharging">${GLYPH.up}</span>`;
+    }
+    const meter = (cls: string, f: number, tip: string, glyph: string, extra = '') =>
+      `<div class="mt" title="${tip}"><span class="mg">${glyph}</span><div class="mb ${cls}"><i style="width:${(Math.max(0, Math.min(1, f)) * 100).toFixed(1)}%"></i></div>${extra}</div>`;
+    const meters =
+      (u.maxShields > 0 ? meter(shieldsOff ? 'off' : 's', shF, `Shields ${num(u.shields)} / ${num(u.maxShields)}`, GLYPH.shield, shIcon) : '') +
+      meter(tone(hullF), hullF, `Hull ${num(hull)} / ${num(maxHull)}`, GLYPH.hull);
+
+    // ---- what it's doing: one glyph + one object
+    let ord = '';
+    const o = u.order;
+    const foe = (t: Unit) => `<span class="${t.team === P ? '' : 'foe'}">${t.def.name}</span>`;
+    if (o.type === 'attack' || (o.type === 'idle' && u.engage && !u.engage.dead)) {
+      const t = o.type === 'attack' ? w.get(o.targetId) : u.engage!;
+      const hp = o.type === 'attack' && o.hardpoint !== null && t ? t.hardpoints[o.hardpoint] : null;
+      if (t) ord = `<div class="ord hot" title="Attacking">${GLYPH.target}${foe(t)}${hp ? `<span class="mut">${hp.def.name.replace(/\s*\(.*\)/, '')}</span>` : ''}</div>`;
+    } else if (o.type === 'move') {
+      const spd = u.def.speed * u.speedMult();
+      const d = Math.hypot(o.x - u.pos.x, o.y - u.pos.y);
+      const eta = spd > 0 ? Math.ceil(o.fleet ? Math.max(o.fleet.eta, d / spd) : d / spd) : 0;
+      ord = `<div class="ord" title="${o.attackMove ? 'Attack-moving' : 'Moving'}">${o.attackMove ? GLYPH.target : GLYPH.move}<span class="mono">${eta}s</span></div>`;
+    } else if (u.role === 'station' && !enemy && w.teams[P].queue.length) {
+      const q = w.teams[P].queue;
+      const it = q[0];
+      const f = it.progress / it.total;
+      const what = it.kind === 'unit' ? getDef(u.faction, it.role).name : `Level ${it.level}`;
+      ord = `<div class="ord" title="Building ${what}">${it.kind === 'unit' ? icon(it.role) : GLYPH.up}<div class="mb s pr"><i style="width:${(f * 100).toFixed(0)}%"></i></div>${q.length > 1 ? `<span class="mut mono">+${q.length - 1}</span>` : ''}</div>`;
+    }
+
+    // ---- matchups as icons: green = good for you, red = bad for you
+    const c = COUNTERS[u.role];
+    let counters = '';
+    if (c) {
+      const oppFaction = w.teams[enemy ? P : ((1 - P) as 0 | 1)].faction;
+      const ic = (r: Role) => `<span class="ci" title="${getDef(oppFaction, r).name}">${icon(r)}</span>`;
+      const good = enemy ? c.weak : c.strong;
+      const bad = enemy ? c.strong : c.weak;
+      counters = `<div class="ctr"><span class="cg good" title="${enemy ? 'Counter it with' : 'Strong against'}">${GLYPH.up}${good.map(ic).join('')}</span>
+        <span class="cg bad" title="${enemy ? 'Dangerous to' : 'Weak against'}">${GLYPH.down}${bad.map(ic).join('')}</span></div>`;
+    }
+
+    const tags: string[] = [];
+    if (u.effects.tractored > 0) tags.push('<span class="tg bad">Tractored</span>');
+    if (u.effects.boost > 0) tags.push('<span class="tg good">Boost</span>');
+    if (u.effects.powerWeapons > 0) tags.push('<span class="tg good">Weapons+</span>');
+    if (u.effects.powerShields > 0) tags.push('<span class="tg good">Shields+</span>');
+    if (u.effects.barrage > 0) tags.push('<span class="tg good">Barrage</span>');
+
+    return `<div class="us ${enemy ? 'enemy' : ''} ${hit ? 'hit' : ''}">${schematic}
+      <div class="ui">
+        <div class="un"><span class="nm">${u.def.name}</span>${u.role === 'station' ? `<span class="tg">LV ${u.level}</span>` : ''}${tags.join('')}</div>
+        <div class="meters">${meters}</div>
+        ${ord}
+        ${counters}
+      </div></div>`;
   }
 
   private multiHTML(entries: Unit[], sel: Unit[]): string {
+    const w = this.world;
+    const enemy = entries[0].team !== w.player;
     const byRole = new Map<Role, Unit[]>();
     for (const e of entries) {
       if (!byRole.has(e.role)) byRole.set(e.role, []);
       byRole.get(e.role)!.push(e);
     }
-    let html = `<div class="multi"><div class="mtitle">${entries.length} selected</div><div class="groups">`;
+    const tone = (f: number) => (f > 0.6 ? 'g' : f > 0.3 ? 'y' : 'r');
+    let html = `<div class="fleet ${enemy ? 'enemy' : ''}"><div class="groups">`;
     for (const [role, list] of byRole) {
       const members = sel.filter((u) => u.role === role);
       const f = members.reduce((a, m) => a + m.hull / m.maxHull, 0) / members.length;
-      html += `<div class="grp" data-role="${role}" title="Click to select only these">${icon(role)}<span class="cnt">${list.length}</span>${bar(f, f > 0.6 ? 'g' : f > 0.3 ? 'y' : 'r')}</div>`;
+      const hurt = members.some((m) => w.time - m.lastDamaged < 0.6);
+      html += `<div class="grp ${hurt ? 'hit' : ''}" data-role="${role}" title="${list[0].def.name}: click to select only these">${icon(role)}<span class="cnt">${list.length}</span>
+        <div class="mb ${tone(f)}"><i style="width:${(f * 100).toFixed(0)}%"></i></div></div>`;
     }
     return html + '</div></div>';
   }
@@ -306,7 +387,7 @@ export class Hud {
       const armed = this.ctl.abilityTargeting === id;
       return `<button class="ability ${ready ? '' : 'cooldown'} ${active ? 'active' : ''} ${armed ? 'armed' : ''}" data-ability="${i}" data-tip="ability:${id}">
         <span class="key">${ABILITY_KEYS[i]}</span><span class="an">${a.name}</span>
-        ${ready ? `<span class="rdy">${ready}/${total}</span>` : `<span class="rdy">${Math.ceil(cd)}s</span>`}
+        ${ready ? '' : `<span class="rdy">${Math.ceil(cd)}s</span>`}
         <div class="cd" style="width:${pct.toFixed(0)}%"></div></button>`;
     }).join('') + '</div>';
   }

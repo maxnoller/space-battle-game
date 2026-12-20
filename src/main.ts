@@ -68,7 +68,7 @@ class Game {
     });
     this.overlay = new Overlay($('overlay') as HTMLCanvasElement);
     this.minimap = new Minimap($('minimap') as HTMLCanvasElement, this.world, this.view, this.cam, this.controls);
-    this.hud = new Hud(this.world, this.controls, sfx, this.cam);
+    this.hud = new Hud(this.world, this.controls, sfx, this.cam, this.view.renderer);
     on(window, 'resize', () => {
       this.view.resize();
       this.overlay.resize();
