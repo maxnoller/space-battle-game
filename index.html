@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Void Armada</title>
+    <meta name="claude:search" content="Void Armada is a real-time strategy space battle game played in the browser against an AI opponent. Players build fleets of fighters, bombers, corvettes, frigates, cruisers and battleships at an orbital station, upgrade it to unlock capital ships, and target individual hardpoints like shield generators and engines on enemy capital ships. It shows a tilted 3D view of glowing laser fire, shields and explosions over a planet, with a minimap and production panel, similar to classic capital-ship RTS skirmishes." />
+    <link rel="icon" href="icon.svg" />
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="letterbox"></div>
+
+    <div id="hud" class="hidden">
+      <div id="topbar">
+        <div class="res" data-tip=""><span class="lbl">Credits</span><span id="credits" class="val">0</span><span id="income" class="sub"></span></div>
+        <div class="res"><span class="lbl">Fleet</span><span id="pop" class="val"></span></div>
+        <div class="res"><span class="lbl">Station</span><span id="level" class="val"></span></div>
+        <div class="res clickable" title="Jump to station"><span class="lbl">Mines</span><span id="mines" class="val"></span></div>
+        <div class="spacer"></div>
+        <div id="clock"></div>
+        <button id="muteBtn" title="Mute (M)">♪</button>
+        <button id="menuBtn" title="Menu (Esc)">☰</button>
+      </div>
+      <div id="messages"></div>
+      <div id="bottom">
+        <div id="minimapWrap" class="panel"><canvas id="minimap"></canvas></div>
+        <div id="selection" class="panel"></div>
+        <div id="build" class="panel">
+          <div class="ptitle">Station production</div>
+          <div id="buildGrid"></div>
+          <div id="queue"></div>
+        </div>
+      </div>
+    </div>
+    <div id="tooltip" class="hidden"></div>
+
+    <div id="menu" class="screen"></div>
+    <template id="howto">
+          <div class="cols">
+            <div>
+              <h4>Goal</h4>
+              <p>Destroy the enemy station. Your station earns credits over time; spend them on ships and station upgrades.</p>
+              <h4>Combat</h4>
+              <p>Big ships have <b>hardpoints</b>. Knock out the <b>shield generator</b> to drop shields for good, the <b>engines</b> to cripple a ship, the <b>hangar</b> to stop fighter launches.</p>
+              <p>Lasers hit shields first. <b>Torpedoes</b> (bombers) ignore shields. <b>Ion</b> strips shields. <b>Flak</b> shreds fighters.</p>
+              <p>Interceptors › Bombers › Capitals › Frigates › Corvettes › Interceptors.</p>
+            </div>
+            <div>
+              <h4>Controls</h4>
+              <table>
+                <tr><td>Left click / drag</td><td>Select (Shift adds, double-click = all of type)</td></tr>
+                <tr><td>Right click</td><td>Move / attack / target hardpoint</td></tr>
+                <tr><td>F, then click</td><td>Attack-move</td></tr>
+                <tr><td>H</td><td>Stop</td></tr>
+                <tr><td>Z X C</td><td>Abilities</td></tr>
+                <tr><td>Ctrl+1–9 / 1–9</td><td>Assign / select group</td></tr>
+                <tr><td>WASD, arrows, screen edge</td><td>Pan</td></tr>
+                <tr><td>Q / E, middle-drag</td><td>Rotate</td></tr>
+                <tr><td>Wheel</td><td>Zoom</td></tr>
+                <tr><td>Space / Home</td><td>Center on selection / station</td></tr>
+                <tr><td>Tab</td><td>Show all hardpoints</td></tr>
+                <tr><td>V</td><td>Cinematic camera</td></tr>
+                <tr><td>Esc / P</td><td>Pause</td></tr>
+              </table>
+            </div>
+          </div>
+    </template>
+
+    <div id="pause" class="screen hidden">
+      <div class="menu-inner small">
+        <h2>Paused</h2>
+        <button id="resumeBtn" class="primary">Resume</button>
+        <button id="restartBtn">Restart</button>
+        <button id="quitBtn">Main menu</button>
+        <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+        <label class="vol">Game speed
+          <select id="speed"><option value="0.75">Slow</option><option value="1" selected>Normal</option><option value="1.5">Fast</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div id="end" class="screen hidden">
+      <div class="menu-inner small">
+        <h2 id="endTitle">Victory</h2>
+        <p id="endText"></p>
+        <div id="endStats"></div>
+        <button id="againBtn" class="primary">Play again</button>
+        <button id="endMenuBtn">Main menu</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

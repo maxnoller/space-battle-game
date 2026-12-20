@@ -1,0 +1,98 @@
+/* Cinematic camera: letterbox bars, caption, and hiding the game UI. */
+
+#letterbox {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  --lb: max(9vh, calc((100vh - 100vw / 2.39) / 2));
+}
+
+#letterbox .lb-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--lb);
+  background: #000;
+  transform: scaleY(0);
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#letterbox .lb-top {
+  top: 0;
+  transform-origin: top;
+}
+
+#letterbox .lb-bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+#letterbox.on .lb-bar {
+  transform: scaleY(1);
+}
+
+#letterbox .lb-caption,
+#letterbox .lb-hint {
+  font-family: inherit;
+  color: #d8e4f4;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.9s ease;
+}
+
+#letterbox .lb-caption {
+  font-size: clamp(11px, 1.15vw, 15px);
+  transform: translateY(4px);
+}
+
+#letterbox .lb-caption.show {
+  opacity: 0.85;
+  transform: none;
+  transition-delay: 0.35s;
+}
+
+#letterbox .lb-hint {
+  font-size: 11px;
+  color: #8aa0bc;
+}
+
+#letterbox .lb-hint.show {
+  opacity: 0.8;
+}
+
+/* hide the RTS UI while the cinematic camera runs */
+#hud,
+#overlay,
+#tooltip {
+  transition: opacity 0.45s ease;
+}
+
+body.cinematic #hud,
+body.cinematic #overlay,
+body.cinematic #tooltip {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+body.cinematic #hud * {
+  pointer-events: none !important;
+}
+
+body.cinematic #gl {
+  cursor: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #letterbox .lb-bar,
+  #letterbox .lb-caption,
+  #hud,
+  #overlay {
+    transition-duration: 0.01s;
+  }
+}
